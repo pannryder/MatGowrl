@@ -15,16 +15,18 @@ public:
             float offsetX = m_offsetX;
             float offsetY = m_offsetY;
             int   octaves = m_octaves;
-            float lacunarity = m_lacunarity;
-            float gain = m_gain;
+            float persistence = m_persistence;
+            float detail = m_detail;
+            int   seed = m_seed;
 
-            return NoiseFunc([scale, offsetX, offsetY, octaves, lacunarity, gain]
+            return NoiseFunc([scale, offsetX, offsetY, octaves, persistence, detail, seed]
             (float x, float y) -> float {
-                    return gowrllib::Perlin::noiseFrac(
+                    return gowrllib::Perlin::noiseFracNorm(
                         x / scale + offsetX,
                         y / scale + offsetY,
-                        octaves, lacunarity, gain
-                    ) * 0.5f + 0.5f;
+                        octaves, persistence, detail,
+                        seed
+                    );
                 });
                 });
     }
@@ -39,9 +41,11 @@ public:
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt  ("Octaves",    &m_octaves,    1,      8);
         ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Lacunarity", &m_lacunarity, 1.0f,   4.0f);
+        ImGui::SliderFloat("Persistence",&m_persistence, 1.0f,   4.0f);
         ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Gain",       &m_gain,       0.1f,   0.9f);
+        ImGui::SliderFloat("Detail",     &m_detail,       0.1f,   0.9f);
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::DragInt("Seed", &m_seed, 1, 0, 99999);
     }
 
 private:
@@ -49,6 +53,7 @@ private:
     float m_offsetX    = 0.0f;
     float m_offsetY    = 0.0f;
     int   m_octaves    = 4;
-    float m_lacunarity = 2.0f;
-    float m_gain       = 0.5f;
+    float m_persistence = 2.0f;
+    float m_detail       = 0.5f;
+    int   m_seed = 0;
 };

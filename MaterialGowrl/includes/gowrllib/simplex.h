@@ -29,11 +29,82 @@ namespace gowrllib
 
 	public:
 
+		/////////////////////////////
+		/// Variants with seeding ////////////////////////////////////////////////////////////
+		/// Versions of the noise generations with seeds to create variants when generated ///
+		//////////////////////////////////////////////////////////////////////////////////////
+
+		// -- Base 2D with seeds --
+		static float noise(float x, float y, int seed = 0) {
+			float sx, sy;
+			util::seedOffset(seed, sx, sy);
+			return noiseCore(x + sx, y + sy);
+		}
+
+		// -- Base 3D with seeds --
+		static float noise(float x, float y, float z, int seed = 0) {
+			float sx, sy, sz;
+			util::seedOffset(seed, sx, sy, sz);
+			return noiseCore(x + sx, y + sy, z + sz);
+		}
+
+		// -- Fractal 2D with seeds --
+		static float noiseFrac(float x, float y,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			float sx, sy;
+			util::seedOffset(seed, sx, sy);
+			return noiseFracCore(x + sx, y + sy, octaves, persistence, detail);
+		}
+
+		// -- Fractal 3D with seeds --
+		static float noiseFrac(float x, float y, float z,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			float sx, sy, sz;
+			util::seedOffset(seed, sx, sy, sz);
+			return noiseFracCore(x + sx, y + sy, z + sz, octaves, persistence, detail);
+		}
+
+		///////////////////////////
+		/// Normalized variants /////////////////////////////
+		/// Remaps [-1, 1] output to [0, 1]				  ///
+		/// Added for convenience with texture generation ///
+		/////////////////////////////////////////////////////
+
+		static float noiseNorm(float x, float y, int seed = 0) {
+			return noise(x, y, seed) * 0.5f + 0.5f;
+		}
+
+		static float noiseNorm(float x, float y, float z, int seed = 0) {
+			return noise(x, y, z, seed) * 0.5f + 0.5f;
+		}
+
+		static float noiseFracNorm(float x, float y,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			return noiseFrac(x, y, octaves, persistence, detail, seed) * 0.5f + 0.5f;
+		}
+
+		static float noiseFracNorm(float x, float y, float z,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			return noiseFrac(x, y, z, octaves, persistence, detail, seed) * 0.5f + 0.5f;
+		}
+
+	private:
+
+		// -- CORE GEN MATH FUNCTIONS --
+
 		////////////////////////
 		/// 2D Simplex Noise //////////////////////////////
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
-		static float noise(float x, float y) 
+		static float noiseCore(float x, float y)
 		{
 			// Skew input space to determine cell location
 			float s = (x + y) * F2;
@@ -53,11 +124,11 @@ namespace gowrllib
 
 			// Offsets for middle corner of simplex in ij coords
 			int32_t i1, j1;
-			if (x0 > y0) 
+			if (x0 > y0)
 			{
 				i1 = 1;
 				j1 = 0;
-			} 
+			}
 			else
 			{
 				i1 = 0;
@@ -84,12 +155,12 @@ namespace gowrllib
 			return 45.23065f * (n0 + n1 + n2);
 
 		}
-		
+
 		////////////////////////
 		/// 3D Simplex Noise //////////////////////////////
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
-		static float noise(float x, float y, float z)
+		static float noiseCore(float x, float y, float z)
 		{
 
 			// Skew input space to determine cell location
@@ -121,26 +192,26 @@ namespace gowrllib
 				{
 					i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; // X Y Z order
 				}
-				else if (x0 >= z0) 
+				else if (x0 >= z0)
 				{
 					i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; // X Z Y order
 				}
-				else 
+				else
 				{
 					i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; // Z X Y order
 				}
 			}
-			else 
+			else
 			{
-				if (y0 < z0) 
+				if (y0 < z0)
 				{
 					i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; // Z Y X order
 				}
-				else if (x0 < z0) 
+				else if (x0 < z0)
 				{
 					i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; // Y Z X order
 				}
-				else 
+				else
 				{
 					i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; // Y X Z order
 				}
@@ -179,29 +250,13 @@ namespace gowrllib
 		}
 
 		//////////////////////////
-		/// Normalized variant //////////////////////////////
-		/// Remaps [-1, 1] output to [0, 1]				  ///
-		/// Added for convenience with texture generation ///
-		/////////////////////////////////////////////////////
-
-		static float noiseNorm(float x, float y) 
-		{
-			return noise(x, y) * 0.5f + 0.5f;
-		}
-
-		static float noiseNorm(float x, float y, float z) // 3D variant
-		{
-			return noise(x, y, z) * 0.5f + 0.5f;
-		}
-
-		//////////////////////////
 		/// Fractal variants ///////////////////////
 		/// Adds octaves for more detailed noise ///
 		/// Uses base simplex					 ///
 		////////////////////////////////////////////
 
 		/// 2D Fractal simplex noise, can output detailed cloud-like noise
-		static float noiseFrac(float x, float y, int octave, float persistence, float detail)
+		static float noiseFracCore(float x, float y, int octave, float persistence, float detail)
 		{
 			float res = 0;
 			float frequency = 1;
@@ -210,7 +265,7 @@ namespace gowrllib
 
 			for (int i = 0; i < octave; i++)
 			{
-				res += noise(x * frequency, y * frequency) * amplitude;
+				res += noiseCore(x * frequency, y * frequency) * amplitude;
 
 				maxValue += amplitude;
 
@@ -223,7 +278,7 @@ namespace gowrllib
 		}
 
 		/// 3D Fractal simplex noise, can output detailed cloud-like noise
-		static float noiseFrac(float x, float y, float z, int octave, float persistence, float detail)
+		static float noiseFracCore(float x, float y, float z, int octave, float persistence, float detail)
 		{
 			float res = 0;
 			float frequency = 1;
@@ -232,7 +287,7 @@ namespace gowrllib
 
 			for (int i = 0; i < octave; i++)
 			{
-				res += noise(x * frequency, y * frequency, z * frequency) * amplitude;
+				res += noiseCore(x * frequency, y * frequency, z * frequency) * amplitude;
 
 				maxValue += amplitude;
 
@@ -242,18 +297,6 @@ namespace gowrllib
 
 			// Normalize result
 			return res / maxValue;
-		}
-
-		/// Normalized 2D fractal variant for texture output
-		static float noiseFracNorm(float x, float y, int octave, float persistence, float detail)
-		{
-			return noiseFrac(x, y, octave, persistence, detail) * 0.5f + 0.5f;
-		}
-
-		/// Normalized 3D fractal variant for texture output
-		static float noiseFracNorm(float x, float y, float z, int octave, float persistence, float detail)
-		{
-			return noiseFrac(x, y, z, octave, persistence, detail) * 0.5f + 0.5f;
 		}
 	};
 

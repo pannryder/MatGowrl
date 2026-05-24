@@ -19,16 +19,55 @@ namespace gowrllib
 		Manhattan,
 		Chebyshev
 	};
+
 	class Voronoi
 	{
 	public:
+
+		// -- Base 2D with seeds --
+		static float noise(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
+			float sx, sy;
+			util::seedOffset(seed, sx, sy);
+			return noiseCore(x + sx, y + sy, output, calc);
+		}
+
+		// -- Base 3D with seeds --
+		static float noise(float x, float y, float z, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
+			float sx, sy, sz;
+			util::seedOffset(seed, sx, sy, sz);
+			return noiseCore(x + sx, y + sy, z + sz, output, calc);
+		}
+
+		// -- Fractal 2D with seeds --
+		static float noiseFrac(float x, float y,
+			VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			float sx, sy;
+			util::seedOffset(seed, sx, sy);
+			return noiseFracCore(x + sx, y + sy, output, calc, octaves, persistence, detail);
+		}
+
+		// -- Fractal 3D with seeds --
+		static float noiseFrac(float x, float y, float z,
+			VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean,
+			int octaves = 4, float persistence = 2.0f,
+			float detail = 0.5f, int seed = 0)
+		{
+			float sx, sy, sz;
+			util::seedOffset(seed, sx, sy, sz);
+			return noiseFracCore(x + sx, y + sy, z + sz, output, calc, octaves, persistence, detail);
+		}
+
+	private:
 
 		////////////////////////
 		/// 2D Voronoi Noise //////////////////////////////
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
 
-		static float noise(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
+		static float noiseCore(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
 		{
 			int xi = util::fastFloor(x);
 			int yi = util::fastFloor(y);
@@ -97,10 +136,10 @@ namespace gowrllib
 
 
 		////////////////////////
-		/// 2D Voronoi Noise //////////////////////////////
+		/// 3D Voronoi Noise //////////////////////////////
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
-		static float noise(float x, float y, float z, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
+		static float noiseCore(float x, float y, float z, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
 		{
 			int xi = util::fastFloor(x);
 			int yi = util::fastFloor(y);
@@ -176,7 +215,7 @@ namespace gowrllib
 			return selectOutput(f1, f2, CX, CY, output);
 		}
 
-		static float noiseFrac(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
+		static float noiseFracCore(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
 		{
 			float res = 0;
 			float frequency = 1;
@@ -185,7 +224,7 @@ namespace gowrllib
 
 			for (int i = 0; i < octave; i++)
 			{
-				res += noise(x * frequency, y * frequency, output, calc) * amplitude;
+				res += noiseCore(x * frequency, y * frequency, output, calc) * amplitude;
 
 				maxValue += amplitude;
 
@@ -197,7 +236,28 @@ namespace gowrllib
 			return res / maxValue;
 		}
 
-	private :
+		static float noiseFracCore(float x, float y, float z, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
+		{
+			float res = 0;
+			float frequency = 1;
+			float amplitude = 1;
+			float maxValue = 0;
+
+			for (int i = 0; i < octave; i++)
+			{
+				res += noiseCore(x * frequency, y * frequency, z * frequency, output, calc) * amplitude;
+
+				maxValue += amplitude;
+
+				amplitude *= persistence; // Decreases influence of finer details
+				frequency *= detail; // Increase level of detail
+			}
+
+			// Normalize result
+			return res / maxValue;
+		}
+
+	
 		////////////////////////
 		/// Output selector /////////////////////////////////////////////
 		/// F2-F1 is clamped to [0,1]; F1/F2 are scaled down since    ///

@@ -7,7 +7,7 @@ class VoronoiNode : public ImFlow::BaseNode {
 public:
     VoronoiNode() {
         setTitle("Voronoi Noise");
-        setStyle(ImFlow::NodeStyle::red());
+        setStyle(ImFlow::NodeStyle::green());
 
         addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> NoiseFunc {
@@ -16,8 +16,9 @@ public:
             float offsetY = m_offsetY;
             int   outputMode = m_outputMode;
             int   calc = m_calculation;
+            int   seed = m_seed;
 
-            return NoiseFunc([scale, offsetX, offsetY, outputMode, calc]
+            return NoiseFunc([scale, offsetX, offsetY, outputMode, calc, seed]
             (float x, float y) -> float {
                     gowrllib::VoronoiOutput mode =
                         static_cast<gowrllib::VoronoiOutput>(outputMode);
@@ -28,7 +29,8 @@ public:
                         x / scale + offsetX,
                         y / scale + offsetY,
                         mode,
-                        distance
+                        distance,
+                        seed
                     );
                 });
                 });
@@ -45,6 +47,8 @@ public:
         ImGui::Combo("Output", &m_outputMode, m_outputModes, IM_ARRAYSIZE(m_outputModes));
         ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Distance", &m_calculation, m_calculations, IM_ARRAYSIZE(m_calculations));
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::DragInt("Seed", &m_seed, 1, 0, 99999);
     }
 
 private:
@@ -53,6 +57,7 @@ private:
     float m_offsetY = 0.0f;
     int   m_outputMode = 0;
     int   m_calculation = 0;
+    int   m_seed = 0;
 
     const char* m_outputModes[4] = { "F1", "F2", "F2 - F1", "Cell ID" };
     const char* m_calculations[3] = { "Euclidean", "Manhattan", "Chebyshev" };
