@@ -7,21 +7,7 @@ set(IMNODEFLOW_DIR ${CMAKE_CURRENT_LIST_DIR}/includes/ImNodeFlow)
 
 include(FetchContent)
 
-FetchContent_Declare(ImNodeFlow
-    GIT_REPOSITORY "https://github.com/Fattorino/ImNodeFlow.git"
-    GIT_TAG        "master"
-    SOURCE_DIR     ${IMNODEFLOW_DIR}
-)
-FetchContent_MakeAvailable(ImNodeFlow)
-
-FetchContent_Declare(imgui
-    GIT_REPOSITORY "https://github.com/ocornut/imgui.git"
-    GIT_TAG        "v1.90.4"    # pinned to avoid math operator conflicts
-    SOURCE_DIR     ${IMGUI_DIR}
-)
-FetchContent_MakeAvailable(imgui)
-
-# Disable GLFW extras
+# Disable GLFW extras before fetching
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS    OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS     OFF CACHE BOOL "" FORCE)
@@ -31,6 +17,20 @@ FetchContent_Declare(glfw
     GIT_TAG        "3.3.8"
 )
 FetchContent_MakeAvailable(glfw)
+
+FetchContent_Declare(imgui
+    GIT_REPOSITORY "https://github.com/ocornut/imgui.git"
+    GIT_TAG        "docking"
+    SOURCE_DIR     ${IMGUI_DIR}
+)
+FetchContent_MakeAvailable(imgui)
+
+FetchContent_Declare(ImNodeFlow
+    GIT_REPOSITORY "https://github.com/Fattorino/ImNodeFlow.git"
+    GIT_TAG        "master"
+    SOURCE_DIR     ${IMNODEFLOW_DIR}
+)
+FetchContent_MakeAvailable(ImNodeFlow)
 
 list(APPEND IMGUI_SOURCES
     ${IMGUI_DIR}/imgui.cpp
@@ -62,7 +62,13 @@ target_include_directories(MaterialGowrl PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/includes
     ${CMAKE_CURRENT_SOURCE_DIR}/nodes
     ${CMAKE_CURRENT_SOURCE_DIR}/glad/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_compile_definitions(MaterialGowrl PRIVATE IMGUI_DEFINE_MATH_OPERATORS)
+target_compile_definitions(MaterialGowrl PRIVATE
+    IMGUI_DEFINE_MATH_OPERATORS
+    IMGUI_EXTRA_MATH_IMPLEMENT_INLINE_OPERATORS
+)
+
 target_link_libraries(MaterialGowrl PRIVATE OpenGL::GL glfw)
+set_property(TARGET MaterialGowrl PROPERTY CXX_STANDARD 17)
