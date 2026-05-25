@@ -13,6 +13,8 @@
 #include "MathNodes.h"
 #include "OutputNode.h"
 
+#include "ImGuiTheme.h"
+
 int main() {
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -36,6 +38,7 @@ int main() {
 
     NoiseTexture tex(256, 256);
     ImFlow::ImNodeFlow nodeEditor;
+    applyTheme();
 
     nodeEditor.addNode<PerlinNode>(ImVec2{ 20, 20 });
     auto outputNodePtr = nodeEditor.addNode<OutputNode>(ImVec2{ 400, 20 }, &tex);

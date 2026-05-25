@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include "ImNodeFlow.h"
 
 struct NoiseFunc {
     std::function<float(float, float)> fn;
@@ -19,4 +20,7 @@ struct NoiseFunc {
 
     // Bool check for validity
     explicit operator bool() const { return fn != nullptr; }
+
+    std::shared_ptr<ImFlow::NodeStyle> noiseNode = ImFlow::NodeStyle::green();
+
 };
