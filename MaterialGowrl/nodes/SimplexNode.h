@@ -1,32 +1,30 @@
 ﻿#pragma once
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
+#include "ImGuiTheme.h"
 #include "gowrllib/gowrllib.h"
+#include "gowrllib/glsl/simplex_glsl.h"
 
 class SimplexNode : public ImFlow::BaseNode {
 public:
     SimplexNode() {
         setTitle("Simplex Noise");
-        setStyle(ImFlow::NodeStyle::green());
+        setStyle(EditorStyle::noiseStyle());
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            float scale = m_scale;
-            float offsetX = m_offsetX;
-            float offsetY = m_offsetY;
-            int   octaves = m_octaves;
-            float persistence = m_persistence;
-            float detail = m_detail;
-            int   seed = m_seed;
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            std::string expr =
+                "simplex_frac2_norm("
+                "uv.x / " + std::to_string(m_scale) + " + "
+                + std::to_string(m_offsetX) + ", "
+                "uv.y / " + std::to_string(m_scale) + " + "
+                + std::to_string(m_offsetY) + ", "
+                + std::to_string(m_octaves) + ", "
+                + std::to_string(m_persistence) + ", "
+                + std::to_string(m_detail) + ", "
+                + std::to_string(m_seed) + ")";
 
-            return NoiseFunc([scale, offsetX, offsetY, octaves, persistence, detail, seed]
-            (float x, float y) -> float {
-                    return gowrllib::Simplex::noiseFracNorm(
-                        x / scale + offsetX,
-                        y / scale + offsetY,
-                        octaves, persistence, detail, seed
-                    );
-                });
+            return ShaderNode(expr, gowrllib::glsl::simplex, "simplex");
                 });
     }
 
@@ -40,7 +38,7 @@ public:
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Persistence", &m_persistence, 1.0f, 4.0f);
+        ImGui::SliderFloat("Persistence", &m_persistence, 0.1f, 4.0f);
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Detail", &m_detail, 0.1f, 0.9f);
         ImGui::SetNextItemWidth(120.f);

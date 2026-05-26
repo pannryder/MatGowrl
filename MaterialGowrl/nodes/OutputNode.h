@@ -1,40 +1,39 @@
 ﻿#pragma once
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
-#include "NoiseTexture.h"
+#include "ImGuiTheme.h"
+#include "QuadRenderer.h"
+#include "gowrllib/glsl/shared_glsl.h"
 
 class OutputNode : public ImFlow::BaseNode {
 public:
-    explicit OutputNode(NoiseTexture* tex) : m_tex(tex) {
+    explicit OutputNode(QuadRenderer* renderer) : m_renderer(renderer) {
         setTitle("Output");
-        setStyle(ImFlow::NodeStyle::red());
-        addIN<NoiseFunc>("Input", NoiseFunc{},
+        setStyle(EditorStyle::outputStyle());
+        addIN<ShaderNode>("Input", ShaderNode{},
             [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
     }
 
     void draw() override {}
 
     void evaluate() {
-        if (!m_tex) return;
+        if (!m_renderer) return;
 
         ImFlow::Pin* pin = inPin("Input");
         if (!pin || !pin->isConnected()) return;
 
-        const NoiseFunc& fn = getInVal<NoiseFunc>("Input");
-        if (fn) {
-            m_tex->update([&fn](float x, float y) {
-                return fn(x, y);
-                });
-        }
+        const ShaderNode& node = getInVal<ShaderNode>("Input");
 
+        // Always prepend shared GLSL (PERM table etc.)
+        std::string functions = gowrllib::glsl::shared + node.assembleFunctions();
+        m_renderer->buildShader(node.expression, functions);
         m_dirty = false;
     }
 
-    bool isDirty()    const { return m_dirty; }
+    bool isDirty()  const { return m_dirty; }
     void markDirty() { m_dirty = true; }
-    void clearDirty() { m_dirty = false; }
 
 private:
-    NoiseTexture* m_tex = nullptr;
+    QuadRenderer* m_renderer = nullptr;
     bool          m_dirty = true;
 };

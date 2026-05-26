@@ -1,38 +1,32 @@
 ﻿#pragma once
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
+#include "ImGuiTheme.h"
 #include "gowrllib/gowrllib.h"
+#include "gowrllib/glsl/voronoi_glsl.h"
 
 class VoronoiNode : public ImFlow::BaseNode {
 public:
     VoronoiNode() {
         setTitle("Voronoi Noise");
-        setStyle(ImFlow::NodeStyle::green());
+        setStyle(EditorStyle::noiseStyle());
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            float scale = m_scale;
-            float offsetX = m_offsetX;
-            float offsetY = m_offsetY;
-            int   outputMode = m_outputMode;
-            int   calc = m_calculation;
-            int   seed = m_seed;
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            std::string expr =
+                "voronoi_frac2("
+                "uv.x / " + std::to_string(m_scale) + " + "
+                + std::to_string(m_offsetX) + ", "
+                "uv.y / " + std::to_string(m_scale) + " + "
+                + std::to_string(m_offsetY) + ", "
+                + std::to_string(m_outputMode) + ", "
+                + std::to_string(m_calculation) + ", "
+                + std::to_string(m_octaves) + ", "
+                + std::to_string(m_persistence) + ", "
+                + std::to_string(m_detail) + ", "
+                + std::to_string(m_seed) + ")";
 
-            return NoiseFunc([scale, offsetX, offsetY, outputMode, calc, seed]
-            (float x, float y) -> float {
-                    gowrllib::VoronoiOutput mode =
-                        static_cast<gowrllib::VoronoiOutput>(outputMode);
-                    gowrllib::VoronoiCalc distance =
-                        static_cast<gowrllib::VoronoiCalc>(calc);
-
-                    return gowrllib::Voronoi::noise(
-                        x / scale + offsetX,
-                        y / scale + offsetY,
-                        mode,
-                        distance,
-                        seed
-                    );
-                });
+            return ShaderNode(expr, gowrllib::glsl::voronoi, "voronoi");
                 });
     }
 
@@ -43,6 +37,12 @@ public:
         ImGui::SliderFloat("Offset X", &m_offsetX, 0.0f, 100.0f);
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Offset Y", &m_offsetY, 0.0f, 100.0f);
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::SliderFloat("Persistence", &m_persistence, 0.1f, 4.0f);
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::SliderFloat("Detail", &m_detail, 0.1f, 0.9f);
         ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Output", &m_outputMode, m_outputModes, IM_ARRAYSIZE(m_outputModes));
         ImGui::SetNextItemWidth(120.f);
@@ -55,10 +55,13 @@ private:
     float m_scale = 0.05f;
     float m_offsetX = 0.0f;
     float m_offsetY = 0.0f;
+    int   m_octaves = 1;
+    float m_persistence = 1.0f;
+    float m_detail = 1.0f;
     int   m_outputMode = 0;
     int   m_calculation = 0;
     int   m_seed = 0;
 
-    const char* m_outputModes[4] = { "F1", "F2", "F2 - F1", "Cell ID" };
+    const char* m_outputModes[4] = { "F1", "F2", "F2 - F1", "Diagram" };
     const char* m_calculations[3] = { "Euclidean", "Manhattan", "Chebyshev" };
 };

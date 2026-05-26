@@ -12,6 +12,7 @@
 #include "VoronoiNode.h"
 #include "MathNodes.h"
 #include "OutputNode.h"
+#include "QuadRenderer.h"
 
 #include "ImGuiTheme.h"
 
@@ -30,18 +31,43 @@ int main() {
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    EditorStyle::applyTheme();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
-    NoiseTexture tex(256, 256);
+    // --- Framebuffer setup ---
+    GLuint fbo = 0;
+    GLuint fboTex = 0;
+    int    fboSize = 256;
+
+    auto createFBO = [&](int size) {
+        if (fbo) {
+            glDeleteFramebuffers(1, &fbo);
+            glDeleteTextures(1, &fboTex);
+        }
+        glGenFramebuffers(1, &fbo);
+        glGenTextures(1, &fboTex);
+        glBindTexture(GL_TEXTURE_2D, fboTex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, size, size, 0,
+            GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+            GL_TEXTURE_2D, fboTex, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        };
+    createFBO(fboSize);
+
+    // --- Quad renderer and node editor ---
+    QuadRenderer quadRenderer;
     ImFlow::ImNodeFlow nodeEditor;
-    applyTheme();
 
     nodeEditor.addNode<PerlinNode>(ImVec2{ 20, 20 });
-    auto outputNodePtr = nodeEditor.addNode<OutputNode>(ImVec2{ 400, 20 }, &tex);
+    auto outputNodePtr = nodeEditor.addNode<OutputNode>(ImVec2{ 400, 20 }, &quadRenderer);
     OutputNode* outputNode = outputNodePtr.get();
 
     nodeEditor.rightClickPopUpContent([&](ImFlow::BaseNode* node) {
@@ -62,7 +88,7 @@ int main() {
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem("Output"))
-            nodeEditor.placeNode<OutputNode>(&tex);
+            nodeEditor.placeNode<OutputNode>(&quadRenderer);
         });
 
     // Resolution options
@@ -143,6 +169,14 @@ int main() {
         if (outputNode && outputNode->isDirty())
             outputNode->evaluate();
 
+        // --- Render quad into FBO ---
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glViewport(0, 0, fboSize, fboSize);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        quadRenderer.render();
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
         // --- Preview panel ---
         ImGui::Begin("Preview");
 
@@ -152,21 +186,26 @@ int main() {
         ImGui::SetNextItemWidth(80.f);
         if (ImGui::Combo("##res", &pendingResolution,
             resolutionLabels, IM_ARRAYSIZE(resolutionLabels))) {
-            // Only resize and re-evaluate when selection actually changes
             if (pendingResolution != selectedResolution) {
                 selectedResolution = pendingResolution;
-                tex.resize(resolutionValues[selectedResolution],
-                    resolutionValues[selectedResolution]);
+                fboSize = resolutionValues[selectedResolution];
+                createFBO(fboSize);
                 if (outputNode) outputNode->markDirty();
             }
+        }
+
+        if (quadRenderer.hasError()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Shader error:");
+            ImGui::TextWrapped("%s", quadRenderer.lastError().c_str());
         }
 
         ImVec2 available = ImGui::GetContentRegionAvail();
         float  previewSize = std::min(available.x, available.y);
         ImGui::Image(
-            static_cast<ImTextureID>(static_cast<intptr_t>(tex.id())),
+            static_cast<ImTextureID>(static_cast<intptr_t>(fboTex)),
             ImVec2(previewSize, previewSize)
         );
+
 
         ImGui::End();
 
@@ -180,6 +219,10 @@ int main() {
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);
     }
+
+    // --- Cleanup ---
+    glDeleteFramebuffers(1, &fbo);
+    glDeleteTextures(1, &fboTex);
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

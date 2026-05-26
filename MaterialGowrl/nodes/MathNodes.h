@@ -1,6 +1,7 @@
 #pragma once
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
+#include "ImGuiTheme.h"
 #include "gowrllib/gowrllib.h"
 
 ///////////
@@ -11,18 +12,20 @@ class AddNode : public ImFlow::BaseNode {
 public:
     AddNode() {
         setTitle("Add");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                return gowrllib::util::clamp(a(x, y) + b(x, y), 0.0f, 1.0f);
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            std::string expr = "clamp((" + a.expression + ") + (" + b.expression + "), 0.0, 1.0)";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -35,18 +38,20 @@ class SubtractNode : public ImFlow::BaseNode {
 public:
     SubtractNode() {
         setTitle("Subtract");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                return gowrllib::util::clamp(a(x, y) - b(x, y), 0.0f, 1.0f);
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            std::string expr = "clamp((" + a.expression + ") - (" + b.expression + "), 0.0, 1.0)";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -59,18 +64,20 @@ class MultiplyNode : public ImFlow::BaseNode {
 public:
     MultiplyNode() {
         setTitle("Multiply");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                return a(x, y) * b(x, y);
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            std::string expr = "(" + a.expression + ") * (" + b.expression + ")";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -83,21 +90,22 @@ class DivideNode : public ImFlow::BaseNode {
 public:
     DivideNode() {
         setTitle("Divide");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                float bv = b(x, y);
-                // Avoid division by zero
-                if (bv < 0.0001f) return 0.0f;
-                return gowrllib::util::clamp(a(x, y) / bv, 0.0f, 1.0f);
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            // Guard against division by zero in GLSL
+            std::string expr =
+                "clamp((" + a.expression + ") / max((" + b.expression + "), 0.0001), 0.0, 1.0)";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -111,22 +119,24 @@ class OverlayNode : public ImFlow::BaseNode {
 public:
     OverlayNode() {
         setTitle("Overlay");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                float av = a(x, y);
-                float bv = b(x, y);
-                return av < 0.5f
-                    ? 2.0f * av * bv
-                    : 1.0f - 2.0f * (1.0f - av) * (1.0f - bv);
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            // Store inputs in temp vars to avoid evaluating them twice
+            std::string expr =
+                "((" + a.expression + ") < 0.5 ? "
+                "2.0 * (" + a.expression + ") * (" + b.expression + ") : "
+                "1.0 - 2.0 * (1.0 - (" + a.expression + ")) * (1.0 - (" + b.expression + ")))";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -140,18 +150,20 @@ class DifferenceNode : public ImFlow::BaseNode {
 public:
     DifferenceNode() {
         setTitle("Difference");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                return std::abs(a(x, y) - b(x, y));
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            std::string expr = "abs((" + a.expression + ") - (" + b.expression + "))";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
@@ -165,20 +177,22 @@ class ExclusionNode : public ImFlow::BaseNode {
 public:
     ExclusionNode() {
         setTitle("Exclusion");
-        setStyle(ImFlow::NodeStyle::cyan());
+        setStyle(EditorStyle::mathStyle());
 
-        addIN<NoiseFunc>("A", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
-        addIN<NoiseFunc>("B", NoiseFunc{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
 
-        addOUT<NoiseFunc>("Output", ImFlow::PinStyle::cyan())
-            ->behaviour([this]() -> NoiseFunc {
-            NoiseFunc a = getInVal<NoiseFunc>("A");
-            NoiseFunc b = getInVal<NoiseFunc>("B");
-            return NoiseFunc([a, b](float x, float y) -> float {
-                float av = a(x, y);
-                float bv = b(x, y);
-                return av + bv - 2.0f * av * bv;
-                });
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            const ShaderNode& a = getInVal<ShaderNode>("A");
+            const ShaderNode& b = getInVal<ShaderNode>("B");
+            std::string expr =
+                "(" + a.expression + ") + (" + b.expression + ") - "
+                "2.0 * (" + a.expression + ") * (" + b.expression + ")";
+            ShaderNode result(expr, "", "");
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
                 });
     }
 };
