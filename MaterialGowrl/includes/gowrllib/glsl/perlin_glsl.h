@@ -116,7 +116,7 @@ float perlin_noise3(float x, float y, float z) {
     return mix(y1, y2, w);
 }
 
-// Seed offset ó mirrors util::seedOffset
+// Seed offset ÅEmirrors util::seedOffset
 vec2 perlin_seedOffset2(int seed) {
     return vec2(
         float(seed) * 127.1 * 0.1 + 311.7 * 0.1,
@@ -132,7 +132,7 @@ vec3 perlin_seedOffset3(int seed) {
     );
 }
 
-// Mirrors noiseFracCore(x, y, ...) ó 2D fractal
+// Mirrors noiseFracCore(x, y, ...) ÅE2D fractal
 float perlin_frac2(float x, float y,
                    int octaves, float persistence,
                    float detail, int seed)
@@ -153,7 +153,7 @@ float perlin_frac2(float x, float y,
     return res / maxValue;
 }
 
-// Mirrors noiseFracCore(x, y, z, ...) ó 3D fractal
+// Mirrors noiseFracCore(x, y, z, ...) ÅE3D fractal
 float perlin_frac3(float x, float y, float z,
                    int octaves, float persistence,
                    float detail, int seed)
@@ -175,7 +175,7 @@ float perlin_frac3(float x, float y, float z,
     return res / maxValue;
 }
 
-// Normalised convenience variants ó mirrors noiseNorm / noiseFracNorm
+// Normalised convenience variants ÅEmirrors noiseNorm / noiseFracNorm
 float perlin_frac2_norm(float x, float y,
                         int octaves, float persistence,
                         float detail, int seed)

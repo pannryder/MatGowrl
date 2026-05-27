@@ -49,18 +49,18 @@ public:
     }
 
 
-    bool buildShader(const std::string& expression,
+    bool buildShader(const std::string& mainBody,
         const std::string& functions = "") {
         const std::string vertSrc = R"glsl(
-            #version 330 core
-            layout(location = 0) in vec2 aPos;
-            layout(location = 1) in vec2 aUV;
-            out vec2 uv;
-            void main() {
-                uv = aUV;
-                gl_Position = vec4(aPos, 0.0, 1.0);
-            }
-        )glsl";
+	        #version 330 core
+	        layout(location = 0) in vec2 aPos;
+	        layout(location = 1) in vec2 aUV;
+	        out vec2 uv;
+	        void main() {
+	            uv = aUV;
+	            gl_Position = vec4(aPos, 0.0, 1.0);
+	        }
+	    )glsl";
 
         // Assemble the fragment shader from the node graph output
         std::string fragSrc =
@@ -69,9 +69,9 @@ public:
             "out vec4 fragColor;\n"
             + functions +
             "\nvoid main() {\n"
-            "    float val = " + expression + ";\n"
-            "    fragColor = vec4(val, val, val, 1.0);\n"
+            + mainBody +
             "}\n";
+
 
         GLuint newShader = compile(vertSrc, fragSrc);
         if (!newShader) return false; // keep old shader on compile error
@@ -88,6 +88,18 @@ public:
         glBindVertexArray(m_vao);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         glBindVertexArray(0);
+    }
+
+    void setTime(float t) {
+        if (!m_shader) return;
+        glUseProgram(m_shader);
+        GLint loc = glGetUniformLocation(m_shader, "u_time");
+        if (loc != -1) glUniform1f(loc, t);
+    }
+
+    bool hasTimeUniform() const {
+        if (!m_shader) return false;
+        return glGetUniformLocation(m_shader, "u_time") != -1;
     }
 
     // Returns the last compile error if any

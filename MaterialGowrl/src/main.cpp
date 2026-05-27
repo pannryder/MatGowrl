@@ -12,11 +12,25 @@
 #include "VoronoiNode.h"
 #include "MathNodes.h"
 #include "OutputNode.h"
+#include "ColourNode.h"
 #include "QuadRenderer.h"
+#include "ShaderExporter.h"
+#include "TimeNode.h"
 
 #include "ImGuiTheme.h"
 
 int main() {
+
+    // --- State Variables ---
+    char    exportPath[256] = "output";
+    bool    showExportModal = false;
+    bool    exportSuccess = false;
+    bool    exportFailed = false;
+    int     exportFormat = 0; // 0 = GLSL, 1 = Godot
+
+    float elapsedTime = 0.0f;
+    bool hasTimeNode = false;
+
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -87,8 +101,14 @@ int main() {
             if (ImGui::MenuItem("Exclusion"))  nodeEditor.placeNode<ExclusionNode>();
             ImGui::EndMenu();
         }
-        if (ImGui::MenuItem("Output"))
-            nodeEditor.placeNode<OutputNode>(&quadRenderer);
+        if (ImGui::BeginMenu("Colour")) {
+            if (ImGui::MenuItem("Colour"))        nodeEditor.placeNode<ColourNode>();
+            if (ImGui::MenuItem("Gradient Ramp")) nodeEditor.placeNode<GradientRampNode>();
+            if (ImGui::MenuItem("Ramp"))          nodeEditor.placeNode<RampNode>();
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem("Time")) nodeEditor.placeNode<TimeNode>();
+        if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&quadRenderer);
         });
 
     // Resolution options
@@ -106,6 +126,9 @@ int main() {
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
 
+        elapsedTime += ImGui::GetIO().DeltaTime;
+        quadRenderer.setTime(elapsedTime);
+
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
@@ -119,12 +142,21 @@ int main() {
             lastNodeCount = nodeCount;
             lastLinkCount = linkCount;
         }
-
         // Mark dirty if any ImGui widget was actively edited this frame
         // (covers all sliders and combos inside nodes)
         if (ImGui::IsAnyItemActive()) {
             if (outputNode) outputNode->markDirty();
         }
+
+        // Evaluate only on actual dirty (recompiles shader)
+        if (outputNode && outputNode->isDirty())
+            outputNode->evaluate();
+
+        // Update time uniform every frame without recompiling
+        // Only costs one glUniform1f call per frame when shader has u_time
+        elapsedTime += ImGui::GetIO().DeltaTime;
+        if (quadRenderer.hasTimeUniform())
+            quadRenderer.setTime(elapsedTime);
 
         // --- DockSpace host ---
         ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -192,6 +224,49 @@ int main() {
                 createFBO(fboSize);
                 if (outputNode) outputNode->markDirty();
             }
+        }
+
+        // Shader export buttons
+        ImGui::Separator();
+        ImGui::Text("Export");
+
+        ImGui::SetNextItemWidth(120.f);
+        ImGui::Combo("##format", &exportFormat,
+            "GLSL (.frag)\0Godot (.gdshader)\0");
+
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(150.f);
+        ImGui::InputText("##path", exportPath, sizeof(exportPath));
+        ImGui::SameLine();
+        ImGui::Text(".frag");
+
+        if (ImGui::Button("Export")) {
+            std::string fullPath = std::string(exportPath)
+                + (exportFormat == 1 ? ".gdshader" : ".frag");
+
+            bool ok = false;
+            if (exportFormat == 1) {
+                ok = ShaderExporter::exportGodot(
+                    outputNode->lastMainBody(),
+                    outputNode->lastFunctions(),
+                    fullPath);
+            }
+            else {
+                ok = ShaderExporter::exportGLSL(
+                    outputNode->lastMainBody(),
+                    outputNode->lastFunctions(),
+                    fullPath);
+            }
+
+            exportSuccess = ok;
+            exportFailed = !ok;
+        }
+
+        if (exportSuccess) {
+            ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.3f, 1.0f), "Exported successfully");
+        }
+        if (exportFailed) {
+            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Export failed — check path");
         }
 
         if (quadRenderer.hasError()) {

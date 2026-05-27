@@ -20,6 +20,7 @@ namespace EditorStyle
     static constexpr ImU32 NodeBg = IM_COL32(29, 3, 10, 245); // near black, matches window bg
     static constexpr ImU32 NodeBorder = IM_COL32(109, 109, 127, 128); // matches your border colour
     static constexpr ImU32 TitleText = IM_COL32(255, 255, 255, 255);
+    static constexpr ImU32 ColourColor = IM_COL32(140, 80, 160, 255); // purple
 
     // --- Node styles ---
     inline std::shared_ptr<ImFlow::NodeStyle> noiseStyle() {
@@ -47,6 +48,17 @@ namespace EditorStyle
     inline std::shared_ptr<ImFlow::NodeStyle> outputStyle() {
         auto s = std::make_shared<ImFlow::NodeStyle>(
             OutputColor,
+            ImColor(255, 255, 255, 255),
+            5.5f
+        );
+        s->bg = NodeBg;
+        s->border_color = NodeBorder;
+        return s;
+    }
+
+    inline std::shared_ptr<ImFlow::NodeStyle> colourStyle() {
+        auto s = std::make_shared<ImFlow::NodeStyle>(
+            ColourColor,
             ImColor(255, 255, 255, 255),
             5.5f
         );
