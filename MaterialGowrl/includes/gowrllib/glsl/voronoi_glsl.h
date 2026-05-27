@@ -15,7 +15,7 @@ float voronoi_featureY(int cx, int cy) {
     return fract(float(PERM[PERM[(cx + 127) & 255] + (cy & 255)]) * (1.0 / 255.0));
 }
 
-// Distance functions — mirror VoronoiCalc enum
+// Distance functions ãƒ»mirror VoronoiCalc enum
 // 0 = Euclidean, 1 = Manhattan, 2 = Chebyshev
 float voronoi_dist2(float dx, float dy, int calc) {
     if (calc == 1) return abs(dx) + abs(dy);
