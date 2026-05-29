@@ -13,7 +13,8 @@
 #include "MathNodes.h"
 #include "OutputNode.h"
 #include "ColourNode.h"
-#include "QuadRenderer.h"
+//#include "QuadRenderer.h"
+#include "PreviewRenderer.h"
 #include "ShaderExporter.h"
 #include "TimeNode.h"
 
@@ -56,11 +57,13 @@ int main() {
     GLuint fbo = 0;
     GLuint fboTex = 0;
     int    fboSize = 256;
+    GLuint fboDepth = 0;
 
     auto createFBO = [&](int size) {
         if (fbo) {
             glDeleteFramebuffers(1, &fbo);
             glDeleteTextures(1, &fboTex);
+            if (fboDepth) glDeleteRenderbuffers(1, &fboDepth);
         }
         glGenFramebuffers(1, &fbo);
         glGenTextures(1, &fboTex);
@@ -69,19 +72,28 @@ int main() {
             GL_RGB, GL_UNSIGNED_BYTE, nullptr);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        // Depth renderbuffer
+        glGenRenderbuffers(1, &fboDepth);
+        glBindRenderbuffer(GL_RENDERBUFFER, fboDepth);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, size, size);
+
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
             GL_TEXTURE_2D, fboTex, 0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+            GL_RENDERBUFFER, fboDepth);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         };
+
     createFBO(fboSize);
 
-    // --- Quad renderer and node editor ---
-    QuadRenderer quadRenderer;
+    // --- renderer and node editor ---
+    PreviewRenderer previewRenderer;
     ImFlow::ImNodeFlow nodeEditor;
 
     nodeEditor.addNode<PerlinNode>(ImVec2{ 20, 20 });
-    auto outputNodePtr = nodeEditor.addNode<OutputNode>(ImVec2{ 400, 20 }, &quadRenderer);
+    auto outputNodePtr = nodeEditor.addNode<OutputNode>(ImVec2{ 400, 20 }, &previewRenderer);
     OutputNode* outputNode = outputNodePtr.get();
 
     nodeEditor.rightClickPopUpContent([&](ImFlow::BaseNode* node) {
@@ -108,7 +120,7 @@ int main() {
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem("Time")) nodeEditor.placeNode<TimeNode>();
-        if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&quadRenderer);
+        if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&previewRenderer);
         });
 
     // Resolution options
@@ -127,7 +139,7 @@ int main() {
         glfwPollEvents();
 
         elapsedTime += ImGui::GetIO().DeltaTime;
-        quadRenderer.setTime(elapsedTime);
+        previewRenderer.setTime(elapsedTime);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -148,6 +160,13 @@ int main() {
             if (outputNode) outputNode->markDirty();
         }
 
+        // Mark dirty is camera is orbiting or zooming
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Right))
+            if (outputNode) outputNode->markDirty();
+
+        if (ImGui::GetIO().MouseWheel != 0.0f)
+            if (outputNode) outputNode->markDirty();
+
         // Evaluate only on actual dirty (recompiles shader)
         if (outputNode && outputNode->isDirty())
             outputNode->evaluate();
@@ -155,8 +174,8 @@ int main() {
         // Update time uniform every frame without recompiling
         // Only costs one glUniform1f call per frame when shader has u_time
         elapsedTime += ImGui::GetIO().DeltaTime;
-        if (quadRenderer.hasTimeUniform())
-            quadRenderer.setTime(elapsedTime);
+        if (previewRenderer.hasTimeUniform())
+            previewRenderer.setTime(elapsedTime);
 
         // --- DockSpace host ---
         ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -201,12 +220,14 @@ int main() {
         if (outputNode && outputNode->isDirty())
             outputNode->evaluate();
 
-        // --- Render quad into FBO ---
+        // --- Render  ---
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glViewport(0, 0, fboSize, fboSize);
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        quadRenderer.render();
+        glClearColor(0.08f, 0.08f, 0.08f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
+        previewRenderer.render();
+        glDisable(GL_DEPTH_TEST);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
         // --- Preview panel ---
@@ -225,6 +246,22 @@ int main() {
                 if (outputNode) outputNode->markDirty();
             }
         }
+
+        // Shape selector
+        ImGui::Separator();
+        ImGui::Text("Preview Shape");
+        ImGui::SameLine();
+        const char* shapeLabels[] = { "Quad", "Plane", "Sphere", "Cube" };
+        int currentShape = (int)previewRenderer.getShape();
+        ImGui::SetNextItemWidth(100.f);
+        if (ImGui::Combo("##shape", &currentShape,
+            shapeLabels, IM_ARRAYSIZE(shapeLabels))) {
+            previewRenderer.setShape(static_cast<PreviewShape>(currentShape));
+            if (outputNode) outputNode->markDirty();
+        }
+
+        // Handle orbit input while preview is hovered
+        previewRenderer.handleInput();
 
         // Shader export buttons
         ImGui::Separator();
@@ -269,11 +306,13 @@ int main() {
             ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Export failed — check path");
         }
 
-        if (quadRenderer.hasError()) {
+        // Error display
+        if (previewRenderer.hasError()) {
             ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Shader error:");
-            ImGui::TextWrapped("%s", quadRenderer.lastError().c_str());
+            ImGui::TextWrapped("%s", previewRenderer.lastError().c_str());
         }
 
+        // Preview image
         ImVec2 available = ImGui::GetContentRegionAvail();
         float  previewSize = std::min(available.x, available.y);
         ImGui::Image(
@@ -281,6 +320,8 @@ int main() {
             ImVec2(previewSize, previewSize)
         );
 
+        ImGui::Separator();
+        ImGui::Text("Preview Camera Controls :\n(When mouse over preview panel)\nHOLD RMB and move to orbit\nScroll Wheel to zoom");
 
         ImGui::End();
 
@@ -298,6 +339,7 @@ int main() {
     // --- Cleanup ---
     glDeleteFramebuffers(1, &fbo);
     glDeleteTextures(1, &fboTex);
+    glDeleteRenderbuffers(1, &fboDepth);
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

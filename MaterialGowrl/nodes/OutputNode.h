@@ -2,12 +2,12 @@
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
 #include "ImGuiTheme.h"
-#include "QuadRenderer.h"
+#include "PreviewRenderer.h"
 #include "gowrllib/glsl/shared_glsl.h"
 
 class OutputNode : public ImFlow::BaseNode {
 public:
-    explicit OutputNode(QuadRenderer* renderer) : m_renderer(renderer) {
+    explicit OutputNode(PreviewRenderer* renderer) : m_renderer(renderer) {
         setTitle("Output");
         setStyle(EditorStyle::outputStyle());
         addIN<ShaderNode>("Input", ShaderNode{},
@@ -47,7 +47,6 @@ public:
         m_dirty = false;
     }
 
-    // Accessors for the exporter
     const std::string& lastMainBody()  const { return m_lastMainBody; }
     const std::string& lastFunctions() const { return m_lastFunctions; }
 
@@ -55,8 +54,8 @@ public:
     void markDirty() { m_dirty = true; }
 
 private:
-    QuadRenderer* m_renderer = nullptr;
-    bool          m_dirty = true;
-    std::string   m_lastMainBody;
-    std::string   m_lastFunctions;
+    PreviewRenderer* m_renderer = nullptr;
+    bool             m_dirty = true;
+    std::string      m_lastMainBody;
+    std::string      m_lastFunctions;
 };
