@@ -11,6 +11,9 @@ public:
         setTitle("Voronoi Noise");
         setStyle(EditorStyle::noiseStyle());
 
+        addIN<ShaderNode>("Offset X", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Y", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
             std::string offX = inPin("Offset X")->isConnected()
@@ -44,10 +47,14 @@ public:
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Scale", &m_scale, 0.001f, 0.5f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Offset X", &m_offsetX, 0.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Offset Y", &m_offsetY, 0.0f, 100.0f);
+        if (!inPin("Offset X")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Y")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);

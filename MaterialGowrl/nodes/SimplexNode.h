@@ -11,8 +11,12 @@ public:
         setTitle("Simplex Noise");
         setStyle(EditorStyle::noiseStyle());
 
+        addIN<ShaderNode>("Offset X", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Y", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
+            // Use pin expression if connected, otherwise bake slider value
             std::string offX = inPin("Offset X")->isConnected()
                 ? getInVal<ShaderNode>("Offset X").expression
                 : std::to_string(m_offsetX);
@@ -20,7 +24,8 @@ public:
             std::string offY = inPin("Offset Y")->isConnected()
                 ? getInVal<ShaderNode>("Offset Y").expression
                 : std::to_string(m_offsetY);
-
+            // Build the GLSL expression with current parameter values
+            // baked in as literals
             std::string expr =
                 "simplex_frac2_norm_at("
                 "vec2(uv.x, uv.y) / " + std::to_string(m_scale) + " + "
@@ -30,6 +35,7 @@ public:
                 + std::to_string(m_detail) + ", "
                 + std::to_string(m_seed) + ")";
 
+            // Merge upstream function maps if pins are connected
             ShaderNode result(expr, gowrllib::glsl::simplex, "simplex");
             if (inPin("Offset X")->isConnected())
                 result.mergeFunctions(getInVal<ShaderNode>("Offset X"));
@@ -42,10 +48,15 @@ public:
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Scale", &m_scale, 0.001f, 0.5f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Offset X", &m_offsetX, 0.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::SliderFloat("Offset Y", &m_offsetY, 0.0f, 100.0f);
+        // Only show offset sliders when pins are unconnected
+        if (!inPin("Offset X")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Y")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);

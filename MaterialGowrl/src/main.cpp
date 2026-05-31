@@ -1,4 +1,4 @@
-#include <glad/glad.h>
+﻿#include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -15,6 +15,9 @@
 #include "ColourNode.h"
 #include "TriplanarNode.h"
 #include "FresnelNode.h"
+#include "VolumeNoiseNodes.h"
+#include "SDFNodes.h"
+#include "RayMarchNode.h"
 //#include "QuadRenderer.h"
 #include "PreviewRenderer.h"
 #include "ShaderExporter.h"
@@ -103,6 +106,28 @@ int main() {
             if (ImGui::MenuItem("Perlin"))  nodeEditor.placeNode<PerlinNode>();
             if (ImGui::MenuItem("Simplex")) nodeEditor.placeNode<SimplexNode>();
             if (ImGui::MenuItem("Voronoi")) nodeEditor.placeNode<VoronoiNode>();
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Volume")) {
+            if (ImGui::BeginMenu("Noise")) {
+                if (ImGui::MenuItem("Perlin Volume"))  nodeEditor.placeNode<PerlinVolumeNode>();
+                if (ImGui::MenuItem("Simplex Volume")) nodeEditor.placeNode<SimplexVolumeNode>();
+                if (ImGui::MenuItem("Voronoi Volume")) nodeEditor.placeNode<VoronoiVolumeNode>();
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("SDF")) {
+                if (ImGui::MenuItem("Sphere"))        nodeEditor.placeNode<SDFSphereNode>();
+                if (ImGui::MenuItem("Box"))           nodeEditor.placeNode<SDFBoxNode>();
+                if (ImGui::MenuItem("Capsule"))       nodeEditor.placeNode<SDFCapsuleNode>();
+                if (ImGui::MenuItem("Torus"))         nodeEditor.placeNode<SDFTorusNode>();
+                ImGui::Separator();
+                if (ImGui::MenuItem("Union"))         nodeEditor.placeNode<SDFUnionNode>();
+                if (ImGui::MenuItem("Intersect"))     nodeEditor.placeNode<SDFIntersectNode>();
+                if (ImGui::MenuItem("Subtract"))      nodeEditor.placeNode<SDFSubtractNode>();
+                if (ImGui::MenuItem("Smooth Union"))  nodeEditor.placeNode<SDFSmoothUnionNode>();
+                ImGui::EndMenu();
+            }
+            if (ImGui::MenuItem("Ray March"))         nodeEditor.placeNode<RayMarchNode>();
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Math")) {

@@ -68,6 +68,7 @@ public:
             "in vec2 uv;\n"
             "in vec3 normal;\n"
             "in vec3 fragPos;\n"
+            "uniform vec3 u_camPos;\n"
             "out vec4 fragColor;\n"
             + functions +
             "\nvoid main() {\n"

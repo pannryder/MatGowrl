@@ -25,23 +25,20 @@ float voronoi_dist2(float dx, float dy, int calc) {
 
 // Mirrors noiseCore(x, y, output, calc)
 // output: 0=F1, 1=F2, 2=F2MinusF1, 3=Diagram
-float voronoi_noise2(float x, float y, int output, int calc) {
+float voronoi_noise2(float x, float y, int vout, int calc) {
     int xi = int(floor(x));
     int yi = int(floor(y));
-
     float f1 = 1e9;
     float f2 = 1e9;
-    int   cx_closest = 0;
-    int   cy_closest = 0;
+    int cx_closest = 0;
+    int cy_closest = 0;
 
     for (int dy = -1; dy <= 1; dy++) {
         for (int dx = -1; dx <= 1; dx++) {
             int cx = xi + dx;
             int cy = yi + dy;
-
             float fx = float(cx) + voronoi_featureX(cx, cy);
             float fy = float(cy) + voronoi_featureY(cx, cy);
-
             float distX = x - fx;
             float distY = y - fy;
             float dist  = voronoi_dist2(distX, distY, calc);
@@ -57,11 +54,11 @@ float voronoi_noise2(float x, float y, int output, int calc) {
         }
     }
 
-    if (output == 1) return clamp(f2, 0.0, 1.0);
-    if (output == 2) return clamp(f2 - f1, 0.0, 1.0);
-    if (output == 3) return fract(float(PERM[PERM[cx_closest & 255]
-                                  + (cy_closest & 255)]) * (1.0 / 255.0));
-    return clamp(f1, 0.0, 1.0); // F1 default
+    if (vout == 1) return clamp(f2, 0.0, 1.0);
+    if (vout == 2) return clamp(f2 - f1, 0.0, 1.0);
+    if (vout == 3) return fract(float(PERM[PERM[cx_closest & 255]
+                              + (cy_closest & 255)]) * (1.0 / 255.0));
+    return clamp(f1, 0.0, 1.0);
 }
 
 // Seed offset
@@ -74,7 +71,7 @@ vec2 voronoi_seedOffset2(int seed) {
 
 // Mirrors noiseFracCore(x, y, output, calc, octaves, persistence, detail)
 float voronoi_frac2(float x, float y,
-                    int output, int calc,
+                    int vout, int calc,
                     int octaves, float persistence,
                     float detail, int seed)
 {
@@ -87,24 +84,25 @@ float voronoi_frac2(float x, float y,
     for (int i = 0; i < octaves; i++) {
         res      += voronoi_noise2((x + offset.x) * frequency,
                                    (y + offset.y) * frequency,
-                                   output, calc) * amplitude;
+                                   vout, calc) * amplitude;
         maxValue += amplitude;
-        amplitude   *= persistence;
-        frequency   *= detail;
+        amplitude *= persistence;
+        frequency *= detail;
     }
     return res / maxValue;
 }
 
 // Coord-based variants
-float voronoi_noise2_at(vec2 coord, int output, int calc) {
-    return voronoi_noise2(coord.x, coord.y, output, calc);
+float voronoi_noise2_at(vec2 coord, int vout, int calc) {
+    return voronoi_noise2(coord.x, coord.y, vout, calc);
 }
 
-float voronoi_frac2_at(vec2 coord, int output, int calc,
+
+float voronoi_frac2_at(vec2 coord, int vout, int calc,
                        int octaves, float persistence,
                        float detail, int seed)
 {
-    return voronoi_frac2(coord.x, coord.y, output, calc,
+    return voronoi_frac2(coord.x, coord.y, vout, calc,
                          octaves, persistence, detail, seed);
 }
 

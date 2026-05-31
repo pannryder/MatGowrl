@@ -4,7 +4,8 @@
 
 enum class ShaderNodeType {
     Float, // greyscale scalar
-    Vec3   // colour
+    Vec3,   // colour
+    Volume   // scalar density evaluated at vec3 pos
 };
 
 struct ShaderNode {

@@ -190,8 +190,8 @@ float simplex_frac3_norm(float x, float y, float z,
                                    (y + offset.y) * frequency,
                                    (z + offset.z) * frequency) * amplitude;
         maxValue += amplitude;
-        amplitude   *= persistence;
-        frequency   *= detail;
+        amplitude *= persistence;
+        frequency *= detail;
     }
     return (res / maxValue) * 0.5 + 0.5;
 }
@@ -215,10 +215,9 @@ float simplex_noise3_at(vec3 coord) {
 float simplex_frac3_norm_at(vec3 coord, int octaves, float persistence,
                              float detail, int seed)
 {
-    return simplex_frac3_norm(coord.x, coord.y, coord.z, octaves,
-                              persistence, detail, seed);
+    return simplex_frac3_norm(coord.x, coord.y, coord.z,
+                              octaves, persistence, detail, seed);
 }
-
 )glsl";
 
     } // namespace glsl
