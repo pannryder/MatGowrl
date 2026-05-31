@@ -13,18 +13,29 @@ public:
 
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
+            std::string offX = inPin("Offset X")->isConnected()
+                ? getInVal<ShaderNode>("Offset X").expression
+                : std::to_string(m_offsetX);
+
+            std::string offY = inPin("Offset Y")->isConnected()
+                ? getInVal<ShaderNode>("Offset Y").expression
+                : std::to_string(m_offsetY);
+
             std::string expr =
-                "simplex_frac2_norm("
-                "uv.x / " + std::to_string(m_scale) + " + "
-                + std::to_string(m_offsetX) + ", "
-                "uv.y / " + std::to_string(m_scale) + " + "
-                + std::to_string(m_offsetY) + ", "
+                "simplex_frac2_norm_at("
+                "vec2(uv.x, uv.y) / " + std::to_string(m_scale) + " + "
+                "vec2(" + offX + ", " + offY + "), "
                 + std::to_string(m_octaves) + ", "
                 + std::to_string(m_persistence) + ", "
                 + std::to_string(m_detail) + ", "
                 + std::to_string(m_seed) + ")";
 
-            return ShaderNode(expr, gowrllib::glsl::simplex, "simplex");
+            ShaderNode result(expr, gowrllib::glsl::simplex, "simplex");
+            if (inPin("Offset X")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset X"));
+            if (inPin("Offset Y")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Y"));
+            return result;
                 });
     }
 

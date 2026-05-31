@@ -27,9 +27,9 @@ public:
             // Build the GLSL expression with current parameter values
             // baked in as literals
             std::string expr =
-                "perlin_frac2_norm("
-                "uv.x / " + std::to_string(m_scale) + " + (" + offX + "), "
-                "uv.y / " + std::to_string(m_scale) + " + (" + offY + "), "
+                "perlin_frac2_norm_at("
+                "vec2(uv.x, uv.y) / " + std::to_string(m_scale) + " + "
+                "vec2(" + offX + ", " + offY + "), "
                 + std::to_string(m_octaves) + ", "
                 + std::to_string(m_persistence) + ", "
                 + std::to_string(m_detail) + ", "

@@ -240,13 +240,13 @@ private:
             return;
         }
 
-        // Model stays at origin 
-        Mat4 model = identity();
-
         // Compute camera position from yaw/pitch/distance
         float camX = m_distance * sinf(m_yaw) * cosf(m_pitch);
         float camY = m_distance * sinf(m_pitch);
         float camZ = m_distance * cosf(m_yaw) * cosf(m_pitch);
+
+        // Model stays at origin 
+        Mat4 model = identity();
 
         // View; pull camera back
         Mat4 view = lookAt({ camX, camY, camZ }, { 0, 0, 0 }, { 0, 1, 0 });
@@ -257,6 +257,11 @@ private:
         setUniformMat4("u_model", model);
         setUniformMat4("u_view", view);
         setUniformMat4("u_proj", proj);
+
+        // Set camera world position for fresnel and other lighting effects
+        GLint camLoc = glGetUniformLocation(m_shader, "u_camPos");
+        if (camLoc != -1)
+            glUniform3f(camLoc, camX, camY, camZ);
     }
 
     // -------------------------------------------------------------------

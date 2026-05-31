@@ -190,6 +190,29 @@ float perlin_frac3_norm(float x, float y, float z,
     return perlin_frac3(x, y, z, octaves, persistence, detail, seed) * 0.5 + 0.5;
 }
 
+// Coord-based variants
+float perlin_noise2_at(vec2 coord) {
+    return perlin_noise2(coord.x, coord.y);
+}
+
+float perlin_frac2_norm_at(vec2 coord, int octaves, float persistence,
+                            float detail, int seed)
+{
+    return perlin_frac2_norm(coord.x, coord.y, octaves, persistence,
+                             detail, seed);
+}
+
+float perlin_noise3_at(vec3 coord) {
+    return perlin_noise3(coord.x, coord.y, coord.z);
+}
+
+float perlin_frac3_norm_at(vec3 coord, int octaves, float persistence,
+                            float detail, int seed)
+{
+    return perlin_frac3_norm(coord.x, coord.y, coord.z, octaves,
+                             persistence, detail, seed);
+}
+
 )glsl";
 
     } // namespace glsl

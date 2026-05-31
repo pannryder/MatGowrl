@@ -196,6 +196,29 @@ float simplex_frac3_norm(float x, float y, float z,
     return (res / maxValue) * 0.5 + 0.5;
 }
 
+// Coord-based variants
+float simplex_noise2_at(vec2 coord) {
+    return simplex_noise2(coord.x, coord.y);
+}
+
+float simplex_frac2_norm_at(vec2 coord, int octaves, float persistence,
+                             float detail, int seed)
+{
+    return simplex_frac2_norm(coord.x, coord.y, octaves, persistence,
+                              detail, seed);
+}
+
+float simplex_noise3_at(vec3 coord) {
+    return simplex_noise3(coord.x, coord.y, coord.z);
+}
+
+float simplex_frac3_norm_at(vec3 coord, int octaves, float persistence,
+                             float detail, int seed)
+{
+    return simplex_frac3_norm(coord.x, coord.y, coord.z, octaves,
+                              persistence, detail, seed);
+}
+
 )glsl";
 
     } // namespace glsl

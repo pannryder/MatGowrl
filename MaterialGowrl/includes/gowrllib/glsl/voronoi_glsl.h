@@ -95,6 +95,19 @@ float voronoi_frac2(float x, float y,
     return res / maxValue;
 }
 
+// Coord-based variants
+float voronoi_noise2_at(vec2 coord, int output, int calc) {
+    return voronoi_noise2(coord.x, coord.y, output, calc);
+}
+
+float voronoi_frac2_at(vec2 coord, int output, int calc,
+                       int octaves, float persistence,
+                       float detail, int seed)
+{
+    return voronoi_frac2(coord.x, coord.y, output, calc,
+                         octaves, persistence, detail, seed);
+}
+
 )glsl";
 
     } // namespace glsl

@@ -13,6 +13,8 @@
 #include "MathNodes.h"
 #include "OutputNode.h"
 #include "ColourNode.h"
+#include "TriplanarNode.h"
+#include "FresnelNode.h"
 //#include "QuadRenderer.h"
 #include "PreviewRenderer.h"
 #include "ShaderExporter.h"
@@ -119,7 +121,12 @@ int main() {
             if (ImGui::MenuItem("Ramp"))          nodeEditor.placeNode<RampNode>();
             ImGui::EndMenu();
         }
-        if (ImGui::MenuItem("Time")) nodeEditor.placeNode<TimeNode>();
+        if (ImGui::BeginMenu("Utility")) {
+            if (ImGui::MenuItem("Triplanar")) nodeEditor.placeNode<TriplanarNode>();
+            if (ImGui::MenuItem("Fresnel"))   nodeEditor.placeNode<FresnelNode>();
+            if (ImGui::MenuItem("Time")) nodeEditor.placeNode<TimeNode>();
+            ImGui::EndMenu();
+        }
         if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&previewRenderer);
         });
 
