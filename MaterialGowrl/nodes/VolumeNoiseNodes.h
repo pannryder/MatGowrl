@@ -134,8 +134,8 @@ public:
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
             std::string expr =
-                "voronoi_noise2_at("
-                "vec2(pos.x, pos.z) / " + std::to_string(m_scale) + ", "
+                "voronoi_noise3_at("
+                "pos / " + std::to_string(m_scale) + ", "
                 + std::to_string(m_outputMode) + ", "
                 + std::to_string(m_calculation) + ")";
 

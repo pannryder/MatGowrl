@@ -150,6 +150,7 @@ namespace gowrllib
 			
 			int CX = 0;
 			int CY = 0;
+			int CZ = 0;
 
 			// Search in 3x3 neighbourhood of cells
 			for (int dz = -1; dz <= 1; dz++)
@@ -202,6 +203,7 @@ namespace gowrllib
 							f1 = dist;
 							CX = cx;
 							CY = cy;
+							CZ = cz;
 						}
 						else if (dist < f2) 
 						{
@@ -212,7 +214,7 @@ namespace gowrllib
 				}
 			}
 
-			return selectOutput(f1, f2, CX, CY, output);
+			return selectOutput(f1, f2, CX, CY, CZ, output);
 		}
 
 		static float noiseFracCore(float x, float y, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
@@ -274,6 +276,22 @@ namespace gowrllib
 				return util::clamp(f2 - f1, 0.0f, 1.0f);
 			case VoronoiOutput::Diagram:
 				return util::fract(util::hash(CX, CY) * (1.0f / 225.0f));
+			default:
+				return 0.0f;
+			}
+		}
+
+		// 3D Variant
+		static float selectOutput(float f1, float f2, int CX, int CY, int CZ, VoronoiOutput output) {
+			switch (output) {
+			case VoronoiOutput::F1:
+				return util::clamp(f1, 0.0f, 1.0f);
+			case VoronoiOutput::F2:
+				return util::clamp(f2, 0.0f, 1.0f);
+			case VoronoiOutput::F2MinusF1:
+				return util::clamp(f2 - f1, 0.0f, 1.0f);
+			case VoronoiOutput::Diagram:
+				return util::fract(util::hash(CX, CY, CZ) * (1.0f / 225.0f));
 			default:
 				return 0.0f;
 			}
