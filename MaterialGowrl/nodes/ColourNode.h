@@ -38,15 +38,28 @@ private:
     float m_colour[3] = { 1.0f, 1.0f, 1.0f };
 };
 
+
+struct ColourStop {
+    float position = 0.0f;
+    float colour[3] = { 0.0f, 0.0f, 0.0f };
+};
+
 // -----------------------------------------------------------------------------------------------------------------
 // GRADIENT RAMP NODE
-// Takes a float input and lerps between two picked colours
+// Takes a float input and lerps between two or more picked colours
 
 class GradientRampNode : public ImFlow::BaseNode {
+    inline static int s_counter = 0;
+    int m_id;
+
 public:
-    GradientRampNode() {
+    GradientRampNode() : m_id(s_counter++) {
         setTitle("Gradient Ramp");
         setStyle(EditorStyle::colourStyle());
+
+        // Default two stops
+        m_stops.push_back({ 0.0f, { 0.0f, 0.0f, 0.0f } });
+        m_stops.push_back({ 1.0f, { 1.0f, 1.0f, 1.0f } });
 
         addIN<ShaderNode>("Input", ShaderNode{},
             [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
@@ -55,53 +68,129 @@ public:
             ->behaviour([this]() -> ShaderNode {
             const ShaderNode& input = getInVal<ShaderNode>("Input");
 
+            // Coerce vec3 input to float luminance
             std::string scalar;
             if (input.type == ShaderNodeType::Vec3)
-                scalar = "dot(" + input.expression + ", vec3(0.299, 0.587, 0.114))";
+                scalar = "dot(" + input.expression +
+                ", vec3(0.299, 0.587, 0.114))";
             else
                 scalar = input.expression;
 
-            std::string colA =
-                "vec3(" +
-                std::to_string(m_colourA[0]) + ", " +
-                std::to_string(m_colourA[1]) + ", " +
-                std::to_string(m_colourA[2]) + ")";
+            // Sort stops by position for correct piecewise lerp
+            std::vector<ColourStop> sorted = m_stops;
+            std::sort(sorted.begin(), sorted.end(),
+                [](const ColourStop& a, const ColourStop& b) {
+                    return a.position < b.position;
+                });
 
-            std::string colB =
-                "vec3(" +
-                std::to_string(m_colourB[0]) + ", " +
-                std::to_string(m_colourB[1]) + ", " +
-                std::to_string(m_colourB[2]) + ")";
+            // Clamp positions to [0,1]
+            for (auto& s : sorted)
+                s.position = std::max(0.0f, std::min(1.0f, s.position));
 
-            std::string expr =
-                "mix(" + colA + ", " + colB + ", "
-                "clamp(" + scalar + ", 0.0, 1.0))";
+            std::string fn = "gradient_" + std::to_string(m_id);
 
-            ShaderNode result(expr, "", "", ShaderNodeType::Vec3);
+            // Convenience lambda for building a vec3 literal
+            auto col = [](const ColourStop& s) {
+                return "vec3(" + std::to_string(s.colour[0]) + ","
+                    + std::to_string(s.colour[1]) + ","
+                    + std::to_string(s.colour[2]) + ")";
+                };
+
+            // Build GLSL function
+            std::string glsl = "vec3 " + fn + "(float t) {\n";
+            glsl += "    t = clamp(t, 0.0, 1.0);\n";
+
+            // Before or at first stop
+            glsl += "    if (t <= " + std::to_string(sorted.front().position)
+                + ") return " + col(sorted.front()) + ";\n";
+
+            // Between consecutive stops
+            for (size_t i = 0; i + 1 < sorted.size(); i++) {
+                float p0 = sorted[i].position;
+                float p1 = sorted[i + 1].position;
+                float range = std::max(p1 - p0, 0.0001f);
+
+                glsl += "    if (t <= " + std::to_string(p1) + ") "
+                    "return mix(" + col(sorted[i]) + ", "
+                    + col(sorted[i + 1]) + ", "
+                    "(t - " + std::to_string(p0) + ") / "
+                    + std::to_string(range) + ");\n";
+            }
+
+            // After last stop
+            glsl += "    return " + col(sorted.back()) + ";\n";
+            glsl += "}\n";
+
+            std::string expr = fn + "(clamp(" + scalar + ", 0.0, 1.0))";
+            ShaderNode result(expr, glsl,
+                "zz_gradient_" + std::to_string(m_id),
+                ShaderNodeType::Vec3);
             result.mergeFunctions(input);
             return result;
                 });
     }
 
     void draw() override {
-        ImGui::Text("Low");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100.f);
-        ImGui::ColorEdit3("##colA", m_colourA,
-            ImGuiColorEditFlags_NoInputs |
-            ImGuiColorEditFlags_PickerHueWheel);
+        for (int i = 0; i < static_cast<int>(m_stops.size()); i++) {
+            ImGui::PushID(i);
 
-        ImGui::Text("High");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100.f);
-        ImGui::ColorEdit3("##colB", m_colourB,
-            ImGuiColorEditFlags_NoInputs |
-            ImGuiColorEditFlags_PickerHueWheel);
+            // Delete button
+            if (m_stops.size() > 2) {
+                if (ImGui::SmallButton("X")) {
+                    m_stops.erase(m_stops.begin() + i);
+                    ImGui::PopID();
+                    break;
+                }
+                ImGui::SameLine();
+            }
+
+            ImGui::SetNextItemWidth(60.f);
+            ImGui::ColorEdit3("##c", m_stops[i].colour,
+                ImGuiColorEditFlags_NoInputs |
+                ImGuiColorEditFlags_PickerHueWheel);
+            ImGui::SameLine();
+
+            ImGui::SetNextItemWidth(80.f);
+            ImGui::DragFloat("##p", &m_stops[i].position, 0.01f, 0.0f, 1.0f);
+
+            ImGui::PopID();
+        }
+
+        if (ImGui::Button("+ Add Stop")) {
+            // Insert at the midpoint of the largest gap between stops
+            std::vector<ColourStop> sorted = m_stops;
+            std::sort(sorted.begin(), sorted.end(),
+                [](const ColourStop& a, const ColourStop& b) {
+                    return a.position < b.position;
+                });
+
+            float bestPos = 0.5f;
+            float bestGap = 0.0f;
+            float blendedColour[3] = { 0.5f, 0.5f, 0.5f };
+
+            for (size_t i = 0; i + 1 < sorted.size(); i++) {
+                float gap = sorted[i + 1].position - sorted[i].position;
+                if (gap > bestGap) {
+                    bestGap = gap;
+                    bestPos = (sorted[i].position + sorted[i + 1].position) * 0.5f;
+                    // Average colour of the two bordering stops
+                    for (int c = 0; c < 3; c++)
+                        blendedColour[c] = (sorted[i].colour[c]
+                            + sorted[i + 1].colour[c]) * 0.5f;
+                }
+            }
+
+            ColourStop newStop;
+            newStop.position = bestPos;
+            newStop.colour[0] = blendedColour[0];
+            newStop.colour[1] = blendedColour[1];
+            newStop.colour[2] = blendedColour[2];
+            m_stops.push_back(newStop);
+        }
     }
 
 private:
-    float m_colourA[3] = { 0.0f, 0.0f, 0.0f }; // low end — black
-    float m_colourB[3] = { 1.0f, 1.0f, 1.0f }; // high end — white
+    std::vector<ColourStop> m_stops;
 };
 
 // -----------------------------------------------------------------------------------------------------------------

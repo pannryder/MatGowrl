@@ -127,6 +127,7 @@ int main() {
                 if (ImGui::MenuItem("Smooth Union"))  nodeEditor.placeNode<SDFSmoothUnionNode>();
                 ImGui::EndMenu();
             }
+            if (ImGui::MenuItem("Distance"))          nodeEditor.placeNode<DistanceNode>();
             if (ImGui::MenuItem("Ray March"))         nodeEditor.placeNode<RayMarchNode>();
             ImGui::EndMenu();
         }
@@ -149,7 +150,7 @@ int main() {
         if (ImGui::BeginMenu("Utility")) {
             if (ImGui::MenuItem("Triplanar")) nodeEditor.placeNode<TriplanarNode>();
             if (ImGui::MenuItem("Fresnel"))   nodeEditor.placeNode<FresnelNode>();
-            if (ImGui::MenuItem("Time")) nodeEditor.placeNode<TimeNode>();
+            if (ImGui::MenuItem("Time"))      nodeEditor.placeNode<TimeNode>();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&previewRenderer);
