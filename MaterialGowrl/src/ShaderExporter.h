@@ -63,6 +63,8 @@ private:
         ss << "#version 330 core\n\n";
 
         ss << "in vec2 uv;\n";
+        ss << "in vec3 normal;\n";
+        ss << "in vec3 fragPos;\n";
         ss << "out vec4 fragColor;\n\n";
 
         if (needsTime) {

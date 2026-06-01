@@ -6,8 +6,6 @@ namespace gowrllib {
 
         inline const std::string fresnel = R"glsl(
 
-uniform vec3 u_camPos;
-
 // Fresnel factor — 1.0 at silhouette edges, 0.0 facing camera
 // power controls falloff sharpness
 float fresnel_factor(float power) {
