@@ -47,10 +47,26 @@ list(APPEND IMNODEFLOW_SOURCES
     ${IMNODEFLOW_DIR}/src/ImNodeFlow.cpp
 )
 
+file(GLOB_RECURSE PROJECT_SOURCE_FILES 
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
+)
+
+file(GLOB_RECURSE PROJECT_NODE_FILES 
+    "${CMAKE_CURRENT_SOURCE_DIR}/nodes/*.cpp" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/nodes/*.h"
+)
+
+source_group("Source Files\\MatGowrl" FILES ${PROJECT_SOURCE_FILES})
+source_group("Source Files\\MatGowrl\\Nodes" FILES ${PROJECT_NODE_FILES})
+
+# Add files to your target
+
 find_package(OpenGL REQUIRED)
 
 add_executable(MaterialGowrl
-    src/main.cpp
+    ${PROJECT_SOURCE_FILES}
+    ${PROJECT_NODE_FILES}
     glad/src/glad.c
     ${IMGUI_SOURCES}
     ${IMNODEFLOW_SOURCES}

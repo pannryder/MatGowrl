@@ -28,6 +28,7 @@ public:
                 "voronoi_frac2_at("
                 "vec2(uv.x, uv.y) / " + std::to_string(m_scale) + " + "
                 "vec2(" + offX + ", " + offY + "), "
+                + std::to_string(m_jitter) + ", "
                 + std::to_string(m_outputMode) + ", "
                 + std::to_string(m_calculation) + ", "
                 + std::to_string(m_octaves) + ", "
@@ -56,6 +57,8 @@ public:
             ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
         }
         ImGui::SetNextItemWidth(120.f);
+        ImGui::SliderFloat("Jitter", &m_jitter, 0.0f, 1.0f);
+        ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Persistence", &m_persistence, 0.1f, 4.0f);
@@ -73,6 +76,7 @@ private:
     float m_scale = 0.05f;
     float m_offsetX = 0.0f;
     float m_offsetY = 0.0f;
+    float m_jitter = 1.0f;
     int   m_octaves = 1;
     float m_persistence = 1.0f;
     float m_detail = 1.0f;

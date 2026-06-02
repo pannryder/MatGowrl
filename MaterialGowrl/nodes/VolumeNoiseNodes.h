@@ -209,6 +209,7 @@ public:
                 "voronoi_noise3_at("
                 "pos / " + std::to_string(m_scale) + " + "
                 "vec3(" + offX + ", " + offY + ", " + offZ + "), "
+                + std::to_string(m_jitter) + ", "
                 + std::to_string(m_outputMode) + ", "
                 + std::to_string(m_calculation) + ")";
 
@@ -240,6 +241,8 @@ public:
             ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
         }
         ImGui::SetNextItemWidth(120.f);
+        ImGui::SliderFloat("Jitter", &m_jitter, 0.0f, 1.0f);
+        ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Output", &m_outputMode, m_outputModes, IM_ARRAYSIZE(m_outputModes));
         ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Distance", &m_calculation, m_calculations, IM_ARRAYSIZE(m_calculations));
@@ -250,6 +253,7 @@ private:
     float       m_offsetX = 0.0f;
     float       m_offsetY = 0.0f;
     float       m_offsetZ = 0.0f;
+    float       m_jitter = 1.0f;
     int         m_outputMode = 0;
     int         m_calculation = 0;
     const char* m_outputModes[4] = { "F1", "F2", "F2-F1", "Diagram" };
