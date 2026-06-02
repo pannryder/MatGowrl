@@ -132,13 +132,15 @@ int main() {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Math")) {
-            if (ImGui::MenuItem("Add"))        nodeEditor.placeNode<AddNode>();
-            if (ImGui::MenuItem("Subtract"))   nodeEditor.placeNode<SubtractNode>();
-            if (ImGui::MenuItem("Multiply"))   nodeEditor.placeNode<MultiplyNode>();
-            if (ImGui::MenuItem("Divide"))     nodeEditor.placeNode<DivideNode>();
-            if (ImGui::MenuItem("Overlay"))    nodeEditor.placeNode<OverlayNode>();
-            if (ImGui::MenuItem("Difference")) nodeEditor.placeNode<DifferenceNode>();
-            if (ImGui::MenuItem("Exclusion"))  nodeEditor.placeNode<ExclusionNode>();
+            if (ImGui::MenuItem("Add"))          nodeEditor.placeNode<AddNode>();
+            if (ImGui::MenuItem("Subtract"))     nodeEditor.placeNode<SubtractNode>();
+            if (ImGui::MenuItem("Multiply"))     nodeEditor.placeNode<MultiplyNode>();
+            if (ImGui::MenuItem("Divide"))       nodeEditor.placeNode<DivideNode>();
+            if (ImGui::MenuItem("Overlay"))      nodeEditor.placeNode<OverlayNode>();
+            if (ImGui::MenuItem("Difference"))   nodeEditor.placeNode<DifferenceNode>();
+            if (ImGui::MenuItem("Exclusion"))    nodeEditor.placeNode<ExclusionNode>();
+            if (ImGui::MenuItem("Less Than"))    nodeEditor.placeNode<LessThanNode>();
+            if (ImGui::MenuItem("Greater Than")) nodeEditor.placeNode<GreaterThanNode>();
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Colour")) {

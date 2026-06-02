@@ -17,33 +17,61 @@ public:
         setTitle("Perlin Volume");
         setStyle(EditorStyle::noiseStyle());
 
+        addIN<ShaderNode>("Offset X", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Y", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Z", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
+
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
+            std::string offX = inPin("Offset X")->isConnected()
+                ? getInVal<ShaderNode>("Offset X").expression
+                : std::to_string(m_offsetX);
+
+            std::string offY = inPin("Offset Y")->isConnected()
+                ? getInVal<ShaderNode>("Offset Y").expression
+                : std::to_string(m_offsetY);
+
+            std::string offZ = inPin("Offset Z")->isConnected()
+                ? getInVal<ShaderNode>("Offset Z").expression
+                : std::to_string(m_offsetZ);
+
             std::string expr =
                 "perlin_frac3_norm_at("
                 "pos / " + std::to_string(m_scale) + " + "
-                "vec3(" + std::to_string(m_offsetX) + ", "
-                + std::to_string(m_offsetY) + ", "
-                + std::to_string(m_offsetZ) + "), "
+                "vec3(" + offX + ", " + offY + ", " + offZ + "), "
                 + std::to_string(m_octaves) + ", "
                 + std::to_string(m_persistence) + ", "
                 + std::to_string(m_detail) + ", "
                 + std::to_string(m_seed) + ")";
 
-            return ShaderNode(expr, gowrllib::glsl::perlin,
+            ShaderNode result(expr, gowrllib::glsl::perlin,
                 "perlin", ShaderNodeType::Volume);
+            if (inPin("Offset X")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset X"));
+            if (inPin("Offset Y")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Y"));
+            if (inPin("Offset Z")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Z"));
+            return result;
                 });
     }
 
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Scale", &m_scale, 0.001f, 2.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
+        if (!inPin("Offset X")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Y")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Z")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);
@@ -74,33 +102,61 @@ public:
         setTitle("Simplex Volume");
         setStyle(EditorStyle::noiseStyle());
 
+        addIN<ShaderNode>("Offset X", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Y", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Z", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
+            std::string offX = inPin("Offset X")->isConnected()
+                ? getInVal<ShaderNode>("Offset X").expression
+                : std::to_string(m_offsetX);
+
+            std::string offY = inPin("Offset Y")->isConnected()
+                ? getInVal<ShaderNode>("Offset Y").expression
+                : std::to_string(m_offsetY);
+
+            std::string offZ = inPin("Offset Z")->isConnected()
+                ? getInVal<ShaderNode>("Offset Z").expression
+                : std::to_string(m_offsetZ);
+
             std::string expr =
                 "simplex_frac3_norm_at("
                 "pos / " + std::to_string(m_scale) + " + "
-                "vec3(" + std::to_string(m_offsetX) + ", "
-                + std::to_string(m_offsetY) + ", "
-                + std::to_string(m_offsetZ) + "), "
+                "vec3(" + offX + ", " + offY + ", " + offZ + "), "
                 + std::to_string(m_octaves) + ", "
                 + std::to_string(m_persistence) + ", "
                 + std::to_string(m_detail) + ", "
                 + std::to_string(m_seed) + ")";
 
-            return ShaderNode(expr, gowrllib::glsl::simplex,
+            ShaderNode result(expr, gowrllib::glsl::simplex,
                 "simplex", ShaderNodeType::Volume);
+            if (inPin("Offset X")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset X"));
+            if (inPin("Offset Y")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Y"));
+            if (inPin("Offset Z")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Z"));
+            return result;
                 });
+
     }
 
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Scale", &m_scale, 0.001f, 2.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
-        ImGui::SetNextItemWidth(120.f);
-        ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
+        if (!inPin("Offset X")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Y")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Z")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderInt("Octaves", &m_octaves, 1, 8);
         ImGui::SetNextItemWidth(120.f);
@@ -131,22 +187,58 @@ public:
         setTitle("Voronoi Volume");
         setStyle(EditorStyle::noiseStyle());
 
+        addIN<ShaderNode>("Offset X", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Y", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("Offset Z", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
         addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
             ->behaviour([this]() -> ShaderNode {
+            std::string offX = inPin("Offset X")->isConnected()
+                ? getInVal<ShaderNode>("Offset X").expression
+                : std::to_string(m_offsetX);
+
+            std::string offY = inPin("Offset Y")->isConnected()
+                ? getInVal<ShaderNode>("Offset Y").expression
+                : std::to_string(m_offsetY);
+
+            std::string offZ = inPin("Offset Z")->isConnected()
+                ? getInVal<ShaderNode>("Offset Z").expression
+                : std::to_string(m_offsetZ);
+
             std::string expr =
                 "voronoi_noise3_at("
-                "pos / " + std::to_string(m_scale) + ", "
+                "pos / " + std::to_string(m_scale) + " + "
+                "vec3(" + offX + ", " + offY + ", " + offZ + "), "
                 + std::to_string(m_outputMode) + ", "
                 + std::to_string(m_calculation) + ")";
 
-            return ShaderNode(expr, gowrllib::glsl::voronoi,
+            ShaderNode result(expr, gowrllib::glsl::voronoi,
                 "voronoi", ShaderNodeType::Volume);
+            if (inPin("Offset X")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset X"));
+            if (inPin("Offset Y")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Y"));
+            if (inPin("Offset Z")->isConnected())
+                result.mergeFunctions(getInVal<ShaderNode>("Offset Z"));
+            return result;
                 });
     }
 
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
         ImGui::SliderFloat("Scale", &m_scale, 0.001f, 2.0f);
+        if (!inPin("Offset X")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset X", &m_offsetX, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Y")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Y", &m_offsetY, 0.1f, -100.0f, 100.0f);
+        }
+        if (!inPin("Offset Z")->isConnected()) {
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::DragFloat("Offset Z", &m_offsetZ, 0.1f, -100.0f, 100.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Output", &m_outputMode, m_outputModes, IM_ARRAYSIZE(m_outputModes));
         ImGui::SetNextItemWidth(120.f);
@@ -155,6 +247,9 @@ public:
 
 private:
     float       m_scale = 0.5f;
+    float       m_offsetX = 0.0f;
+    float       m_offsetY = 0.0f;
+    float       m_offsetZ = 0.0f;
     int         m_outputMode = 0;
     int         m_calculation = 0;
     const char* m_outputModes[4] = { "F1", "F2", "F2-F1", "Diagram" };

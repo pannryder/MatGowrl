@@ -419,3 +419,120 @@ private:
     float m_fallbackA = 0.0f;
     float m_fallbackB = 0.0f;
 };
+
+
+/////////////////
+/// LESS THAN ////////////////////////////////
+/// Returns 1.0 where A < B; otherwise 0.0 ///
+//////////////////////////////////////////////
+
+class LessThanNode : public ImFlow::BaseNode {
+public:
+    LessThanNode() {
+        setTitle("Less Than");
+        setStyle(EditorStyle::mathStyle());
+
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            ShaderNode a = inPin("A")->isConnected()
+                ? getInVal<ShaderNode>("A")
+                : ShaderNode(std::to_string(m_fallbackA), "", "", ShaderNodeType::Float);
+            ShaderNode b = inPin("B")->isConnected()
+                ? getInVal<ShaderNode>("B")
+                : ShaderNode(std::to_string(m_fallbackB), "", "", ShaderNodeType::Float);
+
+            ShaderNodeType outType = dominantType(a, b);
+            std::string expr;
+
+            if (outType == ShaderNodeType::Vec3)
+                expr = "vec3(lessThan(" + toVec3(a) + ", " + toVec3(b) + "))";
+            else
+                expr = "((" + a.expression + ") < (" + b.expression + ") ? 1.0 : 0.0)";
+
+            ShaderNode result(expr, "", "", outType);
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
+                });
+    }
+
+    void draw() override {
+        if (!inPin("A")->isConnected()) {
+            ImGui::SetNextItemWidth(80.f);
+            ImGui::DragFloat("##A", &m_fallbackA, 0.01f, 0.0f, 1.0f);
+            ImGui::SameLine();
+            ImGui::Text("A");
+        }
+        if (!inPin("B")->isConnected()) {
+            ImGui::SetNextItemWidth(80.f);
+            ImGui::DragFloat("##B", &m_fallbackB, 0.01f, 0.0f, 1.0f);
+            ImGui::SameLine();
+            ImGui::Text("B");
+        }
+    }
+
+private:
+    float m_fallbackA = 0.0f;
+    float m_fallbackB = 0.5f;
+};
+
+////////////////////
+/// GREATER THAN /////////////////////////////
+/// Returns 1.0 where A > B; otherwise 0.0 ///
+//////////////////////////////////////////////
+
+class GreaterThanNode : public ImFlow::BaseNode {
+public:
+    GreaterThanNode() {
+        setTitle("Greater Than");
+        setStyle(EditorStyle::mathStyle());
+
+        addIN<ShaderNode>("A", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+        addIN<ShaderNode>("B", ShaderNode{}, [](ImFlow::Pin*, ImFlow::Pin*) { return true; });
+
+        addOUT<ShaderNode>("Output", ImFlow::PinStyle::cyan())
+            ->behaviour([this]() -> ShaderNode {
+            ShaderNode a = inPin("A")->isConnected()
+                ? getInVal<ShaderNode>("A")
+                : ShaderNode(std::to_string(m_fallbackA), "", "", ShaderNodeType::Float);
+            ShaderNode b = inPin("B")->isConnected()
+                ? getInVal<ShaderNode>("B")
+                : ShaderNode(std::to_string(m_fallbackB), "", "", ShaderNodeType::Float);
+
+            ShaderNodeType outType = dominantType(a, b);
+            std::string expr;
+
+            if (outType == ShaderNodeType::Vec3)
+                expr = "vec3(greaterThan(" + toVec3(a) + ", " + toVec3(b) + "))";
+            else
+                expr = "((" + a.expression + ") > (" + b.expression + ") ? 1.0 : 0.0)";
+
+            ShaderNode result(expr, "", "", outType);
+            result.mergeFunctions(a);
+            result.mergeFunctions(b);
+            return result;
+                });
+    }
+
+    void draw() override {
+        if (!inPin("A")->isConnected()) {
+            ImGui::SetNextItemWidth(80.f);
+            ImGui::DragFloat("##A", &m_fallbackA, 0.01f, 0.0f, 1.0f);
+            ImGui::SameLine();
+            ImGui::Text("A");
+        }
+        if (!inPin("B")->isConnected()) {
+            ImGui::SetNextItemWidth(80.f);
+            ImGui::DragFloat("##B", &m_fallbackB, 0.01f, 0.0f, 1.0f);
+            ImGui::SameLine();
+            ImGui::Text("B");
+        }
+    }
+
+private:
+    float m_fallbackA = 0.5f;
+    float m_fallbackB = 0.0f;
+};
