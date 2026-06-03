@@ -22,6 +22,7 @@
 #include "PreviewRenderer.h"
 #include "ShaderExporter.h"
 #include "TimeNode.h"
+#include "BlurNode.h"
 
 #include "ImGuiTheme.h"
 
@@ -153,6 +154,7 @@ int main() {
             if (ImGui::MenuItem("Triplanar")) nodeEditor.placeNode<TriplanarNode>();
             if (ImGui::MenuItem("Fresnel"))   nodeEditor.placeNode<FresnelNode>();
             if (ImGui::MenuItem("Time"))      nodeEditor.placeNode<TimeNode>();
+            if (ImGui::MenuItem("Blur"))      nodeEditor.placeNode<BlurNode>();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&previewRenderer);
