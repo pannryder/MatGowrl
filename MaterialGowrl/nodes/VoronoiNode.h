@@ -29,6 +29,7 @@ public:
                 "vec2(uv.x, uv.y) / " + std::to_string(m_scale) + " + "
                 "vec2(" + offX + ", " + offY + "), "
                 + std::to_string(m_jitter) + ", "
+                + std::to_string(m_exponent) + ", "
                 + std::to_string(m_outputMode) + ", "
                 + std::to_string(m_calculation) + ", "
                 + std::to_string(m_octaves) + ", "
@@ -68,6 +69,10 @@ public:
         ImGui::Combo("Output", &m_outputMode, m_outputModes, IM_ARRAYSIZE(m_outputModes));
         ImGui::SetNextItemWidth(120.f);
         ImGui::Combo("Distance", &m_calculation, m_calculations, IM_ARRAYSIZE(m_calculations));
+        if (m_calculation == 3) { // Minkowski
+            ImGui::SetNextItemWidth(120.f);
+            ImGui::SliderFloat("Exponent", &m_exponent, 0.5f, 32.0f);
+        }
         ImGui::SetNextItemWidth(120.f);
         ImGui::DragInt("Seed", &m_seed, 1, 0, 99999);
     }
@@ -77,6 +82,7 @@ private:
     float m_offsetX = 0.0f;
     float m_offsetY = 0.0f;
     float m_jitter = 1.0f;
+    float m_exponent = 0.5f;
     int   m_octaves = 1;
     float m_persistence = 1.0f;
     float m_detail = 1.0f;
@@ -85,5 +91,5 @@ private:
     int   m_seed = 0;
 
     const char* m_outputModes[4] = { "F1", "F2", "F2 - F1", "Diagram" };
-    const char* m_calculations[3] = { "Euclidean", "Manhattan", "Chebyshev" };
+    const char* m_calculations[4] = { "Euclidean", "Manhattan", "Chebyshev", "Minkowski"};
 };

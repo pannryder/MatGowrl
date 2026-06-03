@@ -17,7 +17,8 @@ namespace gowrllib
 	{
 		Euclidean,
 		Manhattan,
-		Chebyshev
+		Chebyshev,
+		Minkowski
 	};
 
 	class Voronoi
@@ -25,39 +26,39 @@ namespace gowrllib
 	public:
 
 		// -- Base 2D with seeds --
-		static float noise(float x, float y, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
+		static float noise(float x, float y, float jitter, float minkExp, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
 			float sx, sy;
 			util::seedOffset(seed, sx, sy);
-			return noiseCore(x + sx, y + sy, jitter, output, calc);
+			return noiseCore(x + sx, y + sy, jitter, minkExp, output, calc);
 		}
 
 		// -- Base 3D with seeds --
-		static float noise(float x, float y, float z, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
+		static float noise(float x, float y, float z, float jitter, float minkExp, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int seed = 0) {
 			float sx, sy, sz;
 			util::seedOffset(seed, sx, sy, sz);
-			return noiseCore(x + sx, y + sy, z + sz, jitter, output, calc);
+			return noiseCore(x + sx, y + sy, z + sz, jitter, minkExp, output, calc);
 		}
 
 		// -- Fractal 2D with seeds --
-		static float noiseFrac(float x, float y, float jitter,
+		static float noiseFrac(float x, float y, float jitter, float minkExp,
 			VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean,
 			int octaves = 4, float persistence = 2.0f,
 			float detail = 0.5f, int seed = 0)
 		{
 			float sx, sy;
 			util::seedOffset(seed, sx, sy);
-			return noiseFracCore(x + sx, y + sy, jitter, output, calc, octaves, persistence, detail);
+			return noiseFracCore(x + sx, y + sy, jitter, minkExp, output, calc, octaves, persistence, detail);
 		}
 
 		// -- Fractal 3D with seeds --
-		static float noiseFrac(float x, float y, float z, float jitter,
+		static float noiseFrac(float x, float y, float z, float jitter, float minkExp,
 			VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean,
 			int octaves = 4, float persistence = 2.0f,
 			float detail = 0.5f, int seed = 0)
 		{
 			float sx, sy, sz;
 			util::seedOffset(seed, sx, sy, sz);
-			return noiseFracCore(x + sx, y + sy, z + sz, jitter, output, calc, octaves, persistence, detail);
+			return noiseFracCore(x + sx, y + sy, z + sz, jitter, minkExp, output, calc, octaves, persistence, detail);
 		}
 
 	private:
@@ -67,7 +68,7 @@ namespace gowrllib
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
 
-		static float noiseCore(float x, float y, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
+		static float noiseCore(float x, float y, float jitter, float minkExp = 0.5f, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
 		{
 			int xi = util::fastFloor(x);
 			int yi = util::fastFloor(y);
@@ -113,6 +114,9 @@ namespace gowrllib
 						dist = util::fastMax(util::fastAbs(distX), util::fastAbs(distY));
 						break;
 						}
+					case VoronoiCalc::Minkowski:
+						dist = util::fastPow(util::fastPow(util::fastAbs(distX), minkExp) + util::fastPow(util::fastAbs(distY), minkExp),1.0f / minkExp);
+						break;
 					}
 
 					// Update f1 and f2
@@ -139,7 +143,7 @@ namespace gowrllib
 		/// 3D Voronoi Noise //////////////////////////////
 		/// Returns a value roughly in range of -1 to 1 ///
 		///////////////////////////////////////////////////
-		static float noiseCore(float x, float y, float z, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
+		static float noiseCore(float x, float y, float z, float jitter, float minkExp = 0.5f, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean)
 		{
 			int xi = util::fastFloor(x);
 			int yi = util::fastFloor(y);
@@ -194,6 +198,13 @@ namespace gowrllib
 							dist = util::fastMax(util::fastMax(util::fastAbs(distX), util::fastAbs(distZ)), util::fastMax(util::fastAbs(distY), util::fastAbs(distZ)));
 							break;
 						}
+						case VoronoiCalc::Minkowski:
+							dist = util::fastPow(
+								util::fastPow(util::fastAbs(distX), minkExp) +
+								util::fastPow(util::fastAbs(distY), minkExp) +
+								util::fastPow(util::fastAbs(distZ), minkExp),
+								1.0f / minkExp);
+							break;
 						}
 
 
@@ -217,7 +228,7 @@ namespace gowrllib
 			return selectOutput(f1, f2, CX, CY, CZ, output);
 		}
 
-		static float noiseFracCore(float x, float y, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
+		static float noiseFracCore(float x, float y, float jitter, float minkExp, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
 		{
 			float res = 0;
 			float frequency = 1;
@@ -226,7 +237,7 @@ namespace gowrllib
 
 			for (int i = 0; i < octave; i++)
 			{
-				res += noiseCore(x * frequency, y * frequency, jitter, output, calc) * amplitude;
+				res += noiseCore(x * frequency, y * frequency, jitter, minkExp, output, calc) * amplitude;
 
 				maxValue += amplitude;
 
@@ -238,7 +249,7 @@ namespace gowrllib
 			return res / maxValue;
 		}
 
-		static float noiseFracCore(float x, float y, float z, float jitter, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
+		static float noiseFracCore(float x, float y, float z, float jitter, float minkExp, VoronoiOutput output = VoronoiOutput::F1, VoronoiCalc calc = VoronoiCalc::Euclidean, int octave = 1, float persistence = 1.0f, float detail = 1.0f)
 		{
 			float res = 0;
 			float frequency = 1;
@@ -247,7 +258,7 @@ namespace gowrllib
 
 			for (int i = 0; i < octave; i++)
 			{
-				res += noiseCore(x * frequency, y * frequency, z * frequency, jitter, output, calc) * amplitude;
+				res += noiseCore(x * frequency, y * frequency, z * frequency, jitter, minkExp, output, calc) * amplitude;
 
 				maxValue += amplitude;
 

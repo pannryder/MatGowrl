@@ -42,6 +42,12 @@ namespace gowrllib
 			return a * y;
 		}
 
+		inline float fastPow(float base, float exp) {
+			union { float f; uint32_t i; } u = { base };
+			u.i = (uint32_t)(exp * (u.i - 0x3f7a3bea) + 0x3f7a3bea);
+			return u.f;
+		}
+
 		// Smooth interpolation curve as defined by Ken Perlin
 		// Flattens value to zero slope at t=0 and t=1 in order to prevent grid artifacts
 		inline float fade(float t)

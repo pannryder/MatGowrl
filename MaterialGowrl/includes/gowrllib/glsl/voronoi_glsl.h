@@ -28,22 +28,24 @@ float voronoi_featureZ3(int cx, int cy, int cz) {
 }
 
 // Distance functions ・mirror VoronoiCalc enum
-// 0 = Euclidean, 1 = Manhattan, 2 = Chebyshev
-float voronoi_dist2(float dx, float dy, int calc) {
+// 0 = Euclidean, 1 = Manhattan, 2 = Chebyshev, 3 =  Minkowski
+float voronoi_dist2(float dx, float dy, int calc, float mE) {
     if (calc == 1) return abs(dx) + abs(dy);
     if (calc == 2) return max(abs(dx), abs(dy));
+	if (calc == 3) return pow(pow(abs(dx), mE) + pow(abs(dy), mE), 1.0 / mE);
     return sqrt(dx * dx + dy * dy); // Euclidean default
 }
 
-float voronoi_dist3(float dx, float dy, float dz, int calc) {
+float voronoi_dist3(float dx, float dy, float dz, int calc, float mE) {
     if (calc == 1) return abs(dx) + abs(dy) + abs(dz);
     if (calc == 2) return max(max(abs(dx), abs(dz)),max(abs(dy), abs(dz)));
+	if (calc == 3) return pow(pow(abs(dx), mE) + pow(abs(dy), mE) + pow(abs(dz), mE), 1.0 / mE);
     return sqrt(dx * dx + dy * dy + dz * dz); // Euclidean default
 }
 
 // Mirrors noiseCore(x, y, output, calc)
 // output: 0=F1, 1=F2, 2=F2MinusF1, 3=Diagram
-float voronoi_noise2(float x, float y, float jitter, int vout, int calc) {
+float voronoi_noise2(float x, float y, float jitter, float mE, int vout, int calc) {
     int xi = int(floor(x));
     int yi = int(floor(y));
     float f1 = 1e9;
@@ -59,7 +61,7 @@ float voronoi_noise2(float x, float y, float jitter, int vout, int calc) {
             float fy = float(cy) + 0.5 + (voronoi_featureY(cx, cy) - 0.5) * jitter;
             float distX = x - fx;
             float distY = y - fy;
-            float dist  = voronoi_dist2(distX, distY, calc);
+            float dist  = voronoi_dist2(distX, distY, calc, mE);
 
             if (dist < f1) {
                 f2 = f1;
@@ -79,7 +81,7 @@ float voronoi_noise2(float x, float y, float jitter, int vout, int calc) {
     return clamp(f1, 0.0, 1.0);
 }
 
-float voronoi_noise3(float x, float y, float z, float jitter, int vout, int calc) {
+float voronoi_noise3(float x, float y, float z, float jitter, float mE, int vout, int calc) {
     int xi = int(floor(x));
     int yi = int(floor(y));
 	int zi = int(floor(z));
@@ -101,7 +103,7 @@ float voronoi_noise3(float x, float y, float z, float jitter, int vout, int calc
 				float distX = x - fx;
 				float distY = y - fy;
 				float distZ = z - fz;
-				float dist  = voronoi_dist3(distX, distY, distZ, calc);
+				float dist  = voronoi_dist3(distX, distY, distZ, calc, mE);
 
 				if (dist < f1) {
 					f2 = f1;
@@ -139,7 +141,7 @@ vec3 voronoi_seedOffset3(int seed) {
 }
 
 // Mirrors noiseFracCore(x, y, output, calc, octaves, persistence, detail)
-float voronoi_frac2(float x, float y, float jitter,
+float voronoi_frac2(float x, float y, float jitter, float mE,
                     int vout, int calc,
                     int octaves, float persistence,
                     float detail, int seed)
@@ -153,7 +155,7 @@ float voronoi_frac2(float x, float y, float jitter,
     for (int i = 0; i < octaves; i++) {
         res      += voronoi_noise2((x + offset.x) * frequency,
                                    (y + offset.y) * frequency,
-                                   jitter, vout, calc) * amplitude;
+                                   jitter, mE, vout, calc) * amplitude;
         maxValue += amplitude;
         amplitude *= persistence;
         frequency *= detail;
@@ -161,7 +163,7 @@ float voronoi_frac2(float x, float y, float jitter,
     return res / maxValue;
 }
 
-float voronoi_frac3(float x, float y, float z, float jitter,
+float voronoi_frac3(float x, float y, float z, float jitter, float mE,
                     int vout, int calc,
                     int octaves, float persistence,
                     float detail, int seed)
@@ -176,7 +178,7 @@ float voronoi_frac3(float x, float y, float z, float jitter,
         res      += voronoi_noise3((x + offset.x) * frequency,
                                    (y + offset.y) * frequency,
 								   (z + offset.z) * frequency,
-                                   jitter, vout, calc) * amplitude;
+                                   jitter, mE, vout, calc) * amplitude;
         maxValue += amplitude;
         amplitude *= persistence;
         frequency *= detail;
@@ -185,28 +187,28 @@ float voronoi_frac3(float x, float y, float z, float jitter,
 }
 
 // Coord-based variants
-float voronoi_noise2_at(vec2 coord, float jitter, int vout, int calc) {
-    return voronoi_noise2(coord.x, coord.y, jitter, vout, calc);
+float voronoi_noise2_at(vec2 coord, float jitter, float mE, int vout, int calc) {
+    return voronoi_noise2(coord.x, coord.y, jitter, mE, vout, calc);
 }
 
 
-float voronoi_frac2_at(vec2 coord, float jitter, int vout, int calc,
+float voronoi_frac2_at(vec2 coord, float jitter, float mE, int vout, int calc,
                        int octaves, float persistence,
                        float detail, int seed)
 {
-    return voronoi_frac2(coord.x, coord.y, jitter, vout, calc,
+    return voronoi_frac2(coord.x, coord.y, jitter, mE, vout, calc,
                          octaves, persistence, detail, seed);
 }
 
-float voronoi_noise3_at(vec3 coord, float jitter, int vout, int calc) {
-    return voronoi_noise3(coord.x, coord.y, coord.z, jitter, vout, calc);
+float voronoi_noise3_at(vec3 coord, float jitter, float mE, int vout, int calc) {
+    return voronoi_noise3(coord.x, coord.y, coord.z, jitter, mE, vout, calc);
 }
 
-float voronoi_frac3_at(vec3 coord, float jitter, int vout, int calc,
+float voronoi_frac3_at(vec3 coord, float jitter, float mE, int vout, int calc,
                        int octaves, float persistence,
                        float detail, int seed)
 {
-    return voronoi_frac3(coord.x, coord.y, coord.z, jitter, vout, calc,
+    return voronoi_frac3(coord.x, coord.y, coord.z, jitter, mE, vout, calc,
                          octaves, persistence, detail, seed);
 }
 

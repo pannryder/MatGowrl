@@ -32,7 +32,7 @@ int main() {
     bool    showExportModal = false;
     bool    exportSuccess = false;
     bool    exportFailed = false;
-    int     exportFormat = 0; // 0 = GLSL, 1 = Godot
+    int     exportFormat = 0; // 0=GLSL, 1=Godot Spatial, 2=Godot CanvasItem
 
     float elapsedTime = 0.0f;
     bool hasTimeNode = false;
@@ -303,8 +303,7 @@ int main() {
         ImGui::Text("Export");
 
         ImGui::SetNextItemWidth(120.f);
-        ImGui::Combo("##format", &exportFormat,
-            "GLSL (.frag)\0Godot (.gdshader)\0");
+        ImGui::Combo("##format", &exportFormat, "GLSL (.frag)\0" "Godot Spatial (.gdshader)\0" "Godot CanvasItem (.gdshader)\0");
 
         ImGui::SameLine();
         ImGui::SetNextItemWidth(150.f);
@@ -313,21 +312,29 @@ int main() {
         ImGui::Text(".frag");
 
         if (ImGui::Button("Export")) {
-            std::string fullPath = std::string(exportPath)
-                + (exportFormat == 1 ? ".gdshader" : ".frag");
+            std::string path = std::string(exportPath)
+                + (exportFormat == 0 ? ".frag" : ".gdshader");
 
             bool ok = false;
-            if (exportFormat == 1) {
-                ok = ShaderExporter::exportGodot(
-                    outputNode->lastMainBody(),
-                    outputNode->lastFunctions(),
-                    fullPath);
-            }
-            else {
+            if (exportFormat == 0) {
                 ok = ShaderExporter::exportGLSL(
                     outputNode->lastMainBody(),
                     outputNode->lastFunctions(),
-                    fullPath);
+                    path);
+            }
+            else if (exportFormat == 1) {
+                ok = ShaderExporter::exportGodot(
+                    outputNode->lastMainBody(),
+                    outputNode->lastFunctions(),
+                    path,
+                    ShaderExporter::GodotShaderType::Spatial);
+            }
+            else {
+                ok = ShaderExporter::exportGodot(
+                    outputNode->lastMainBody(),
+                    outputNode->lastFunctions(),
+                    path,
+                    ShaderExporter::GodotShaderType::CanvasItem);
             }
 
             exportSuccess = ok;
@@ -338,7 +345,7 @@ int main() {
             ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.3f, 1.0f), "Exported successfully");
         }
         if (exportFailed) {
-            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Export failed — check path");
+            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "Export failed");
         }
 
         // Error display
