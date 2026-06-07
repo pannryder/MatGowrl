@@ -23,6 +23,7 @@
 #include "ShaderExporter.h"
 #include "TimeNode.h"
 #include "BlurNode.h"
+#include "SmoothingNode.h"
 
 #include "ImGuiTheme.h"
 
@@ -151,10 +152,12 @@ int main() {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Utility")) {
-            if (ImGui::MenuItem("Triplanar")) nodeEditor.placeNode<TriplanarNode>();
-            if (ImGui::MenuItem("Fresnel"))   nodeEditor.placeNode<FresnelNode>();
-            if (ImGui::MenuItem("Time"))      nodeEditor.placeNode<TimeNode>();
-            if (ImGui::MenuItem("Blur"))      nodeEditor.placeNode<BlurNode>();
+            if (ImGui::MenuItem("Triplanar"))    nodeEditor.placeNode<TriplanarNode>();
+            if (ImGui::MenuItem("Fresnel"))      nodeEditor.placeNode<FresnelNode>();
+            if (ImGui::MenuItem("Time"))         nodeEditor.placeNode<TimeNode>();
+            if (ImGui::MenuItem("Blur"))         nodeEditor.placeNode<BlurNode>();
+            if (ImGui::MenuItem("Smoothstep"))   nodeEditor.placeNode<SmoothstepNode>();
+            if (ImGui::MenuItem("Smooth Blend")) nodeEditor.placeNode<SmoothBlendNode>();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem("Output")) nodeEditor.placeNode<OutputNode>(&previewRenderer);
