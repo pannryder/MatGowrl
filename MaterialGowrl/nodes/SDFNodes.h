@@ -2,7 +2,7 @@
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
 #include "ImGuiTheme.h"
-#include "sdf_glsl.h"
+#include "gowrllib/gowrllib.h"
 
 // -----------------------------------------------------------------------------------------------------------------
 // SDF SPHERE

@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
-#include "fresnel_glsl.h"
+#include "glsl/fresnel_glsl.h"
 #include "ImGuiTheme.h"
 
 class FresnelNode : public ImFlow::BaseNode {

@@ -2,7 +2,7 @@
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
 #include "ImGuiTheme.h"
-#include "triplanar_glsl.h"
+#include "glsl/triplanar_glsl.h"
 
 class TriplanarNode : public ImFlow::BaseNode {
 public:

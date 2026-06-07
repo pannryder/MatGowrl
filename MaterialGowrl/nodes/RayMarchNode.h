@@ -2,6 +2,7 @@
 #include "ImNodeFlow.h"
 #include "NodeTypes.h"
 #include "ImGuiTheme.h"
+#include "gowrllib/gowrllib.h"
 
 class RayMarchNode : public ImFlow::BaseNode {
     // Unique ID per instance so generated function names don't collide
@@ -23,82 +24,47 @@ public:
             const ShaderNode& density = getInVal<ShaderNode>("Density");
 
             std::string base = "rm_" + std::to_string(m_id);
-            std::string steps = std::to_string(m_steps);
-            std::string stepSize = std::to_string(m_stepSize);
-            std::string maxDist = std::to_string(m_maxDist);
-            std::string dScale = std::to_string(m_densityScale);
+            std::string dFunc = base + "_d";
 
-            // Density wrapper; pos is the parameter, set by the march loop
-            std::string densityFn =
-                "float " + base + "_d(vec3 pos) {\n";
-            if (m_fieldType == 0) {
-                // Density field
-                densityFn +=
-                    "    return clamp(" + density.expression + ", 0.0, 1.0);\n";
-            }
-            else {
-                // SDF field
-                // negative = inside = dense, so invert it!
-                densityFn +=
-                    "    return clamp(-(" + density.expression + ") * "
-                    + std::to_string(m_sdfScale) + ", 0.0, 1.0);\n";
-            }
-            densityFn += "}\n\n";
+            // Library generates the density wrapper
+            std::string glsl = gowrllib::glsl::densityWrapper(
+                dFunc,
+                density.expression,
+                m_fieldType == 1,
+                m_sdfScale);
+
+            ShaderNodeType outType;
 
             if (inPin("Colour")->isConnected()) {
                 const ShaderNode& colour = getInVal<ShaderNode>("Colour");
+                // Library generates the colour march loop
+                glsl += gowrllib::glsl::marchVec3(
+                    base, dFunc,
+                    toVec3(colour),
+                    m_steps, m_stepSize, m_maxDist, m_densityScale);
+                outType = ShaderNodeType::Vec3;
 
-                // Colour march
-                // front to back alpha compositing
-                std::string marchFn = densityFn +
-                    "vec3 " + base + "() {\n"
-                    "    vec3  rayDir = normalize(fragPos - u_camPos);\n"
-                    "    vec3  col    = vec3(0.0);\n"
-                    "    float acc    = 0.0;\n"
-                    "    for (int i = 0; i < " + steps + "; i++) {\n"
-                    "        float t = float(i) * " + stepSize + ";\n"
-                    "        if (t > " + maxDist + " || acc >= 0.99) break;\n"
-                    "        vec3  pos = fragPos + rayDir * t;\n"
-                    "        float d   = " + base + "_d(pos)"
-                    " * " + dScale + " * " + stepSize + ";\n"
-                    "        vec3  c   = " + toVec3(colour) + ";\n"
-                    "        col      += c * d * (1.0 - acc);\n"
-                    "        acc      += d * (1.0 - acc);\n"
-                    "    }\n"
-                    "    return col;\n"
-                    "}\n";
-
-                ShaderNode result(base + "()", marchFn,
-                    "zz_" + base, ShaderNodeType::Vec3);
+                ShaderNode result(base + "()", glsl,
+                    "zz_" + base, outType);
                 result.mergeFunctions(density);
                 result.mergeFunctions(colour);
                 return result;
-
             }
             else {
-                // Greyscale march
-                std::string marchFn = densityFn +
-                    "float " + base + "() {\n"
-                    "    vec3  rayDir = normalize(fragPos - u_camPos);\n"
-                    "    float acc    = 0.0;\n"
-                    "    for (int i = 0; i < " + steps + "; i++) {\n"
-                    "        float t = float(i) * " + stepSize + ";\n"
-                    "        if (t > " + maxDist + " || acc >= 0.99) break;\n"
-                    "        vec3  pos = fragPos + rayDir * t;\n"
-                    "        float d   = " + base + "_d(pos)"
-                    " * " + dScale + " * " + stepSize + ";\n"
-                    "        acc      += d * (1.0 - acc);\n"
-                    "    }\n"
-                    "    return clamp(acc, 0.0, 1.0);\n"
-                    "}\n";
+                // Library generates the greyscale march loop
+                glsl += gowrllib::glsl::marchFloat(
+                    base, dFunc,
+                    m_steps, m_stepSize, m_maxDist, m_densityScale);
+                outType = ShaderNodeType::Float;
 
-                ShaderNode result(base + "()", marchFn,
-                    "zz_" + base, ShaderNodeType::Float);
+                ShaderNode result(base + "()", glsl,
+                    "zz_" + base, outType);
                 result.mergeFunctions(density);
                 return result;
             }
                 });
     }
+
 
     void draw() override {
         ImGui::SetNextItemWidth(120.f);
@@ -127,12 +93,6 @@ private:
 };
 
 
-// -------------
-// DISTANCE NODE
-// Marches the ray and returns the normalised distance to the first
-// point where the field exceeds a threshold — 0.0 = at surface,
-// 1.0 = max distance or no hit. Feed into Gradient Ramp to colour by depth.
-
 class DistanceNode : public ImFlow::BaseNode {
     inline static int s_counter = 0;
     int m_id;
@@ -150,38 +110,22 @@ public:
             const ShaderNode& density = getInVal<ShaderNode>("Density");
 
             std::string base = "rdist_" + std::to_string(m_id);
-            std::string steps = std::to_string(m_steps);
-            std::string stepSize = std::to_string(m_stepSize);
-            std::string maxDist = std::to_string(m_maxDist);
-            std::string threshold = std::to_string(m_threshold);
+            std::string dFunc = base + "_d";
 
-            // Density wrapper
-            std::string densityFn =
-                "float " + base + "_d(vec3 pos) {\n";
-            if (m_fieldType == 0)
-                densityFn +=
-                "    return clamp(" + density.expression + ", 0.0, 1.0);\n";
-            else
-                densityFn +=
-                "    return clamp(-(" + density.expression + ") * "
-                + std::to_string(m_sdfScale) + ", 0.0, 1.0);\n";
-            densityFn += "}\n\n";
+            // Library generates both functions
+            std::string glsl =
+                gowrllib::glsl::densityWrapper(
+                    dFunc,
+                    density.expression,
+                    m_fieldType == 1,
+                    m_sdfScale)
+                +
+                gowrllib::glsl::marchDistance(
+                    base, dFunc,
+                    m_steps, m_stepSize,
+                    m_maxDist, m_threshold);
 
-            // March and return normalised depth at first threshold crossing
-            std::string marchFn = densityFn +
-                "float " + base + "() {\n"
-                "    vec3 rayDir = normalize(fragPos - u_camPos);\n"
-                "    for (int i = 0; i < " + steps + "; i++) {\n"
-                "        float t = float(i) * " + stepSize + ";\n"
-                "        if (t > " + maxDist + ") break;\n"
-                "        vec3 pos = fragPos + rayDir * t;\n"
-                "        if (" + base + "_d(pos) >= " + threshold + ")\n"
-                "            return t / " + maxDist + ";\n"
-                "    }\n"
-                "    return 1.0;\n" // no hit
-                "}\n";
-
-            ShaderNode result(base + "()", marchFn,
+            ShaderNode result(base + "()", glsl,
                 "zz_" + base, ShaderNodeType::Float);
             result.mergeFunctions(density);
             return result;
