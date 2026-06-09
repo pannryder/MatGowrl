@@ -149,15 +149,15 @@ private:
         replaceAll(godotBody, "fragPos", "world_pos");
 
         // Camera position
-        replaceAll(godotFunctions, "u_camPos", "CAMERA_POSITION_WORLD");
-        replaceAll(godotBody, "u_camPos", "CAMERA_POSITION_WORLD");
-        replaceAll(godotFunctions, "uniform vec3 CAMERA_POSITION_WORLD;\n", "");
+        replaceAll(godotFunctions, "uniform vec3 u_camPos;\n", "");
 
         // Normal
         replaceAll(godotFunctions, "normalize(normal)", "normalize(NORMAL)");
         replaceAll(godotBody, "normalize(normal)", "normalize(NORMAL)");
         replaceAll(godotFunctions, "normal", "NORMAL");
         replaceAll(godotBody, "normal", "NORMAL");
+        replaceAll(godotFunctions, "NORMALize", "normalize");
+        replaceAll(godotBody, "NORMALize", "normalize");
 
         // Output
         bool outputsVec3 = godotBody.find("vec3 col") != std::string::npos;
@@ -190,15 +190,17 @@ private:
 
         if (needsRaymarch) {
             ss << "// --- Raymarching notes ---\n";
-            ss << "// CAMERA_POSITION_WORLD and world_pos are used for ray setup.\n";
+            ss << "// u_camPos and world_pos are used for ray setup.\n";
             ss << "// world_pos is passed from the vertex shader as a varying.\n\n";
         }
 
         // Varying for world position (needed by raymarching and fresnel)
         if (needsRaymarch || needsFresnel) {
             ss << "varying vec3 world_pos;\n\n";
+            ss << "varying vec3 u_camPos;\n\n";
             ss << "void vertex() {\n";
             ss << "    world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n";
+            ss << "    u_camPos = CAMERA_POSITION_WORLD;\n";
             ss << "}\n\n";
         }
         else {
